@@ -1,7 +1,7 @@
 # Stickee: The Modern Desktop Sticky Note Application
 
-<img width="2000" height="1000" alt="stickee-converted" src="https://github.com/user-attachments/assets/018bd2d1-0299-4d6c-b06f-90eab3be5233" />
-         
+<img width="2000" height="1000" alt="stickee-banner" src="https://github.com/user-attachments/assets/018bd2d1-0299-4d6c-b06f-90eab3be5233" />
+
 
 Stickee is a modern desktop application designed for managing and organizing digital sticky notes. Built with React, TypeScript, and Tauri, it combines the simplicity of traditional sticky notes with powerful digital features.
 To learn about Stickee, go to [https://stickee-info.simicodes.xyz](https://stickee-info.simicodes.xyz/).
