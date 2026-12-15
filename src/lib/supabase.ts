@@ -5,27 +5,36 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-if (!supabaseUrl || !supabaseAnonKey) {
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
+if (!isSupabaseConfigured) {
   console.warn('Supabase URL or Anon Key is missing. Please check your environment variables.');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
-  },
-  db: {
-    schema: 'public',
-  },
-  global: {
-    headers: { 'x-application-name': 'Stickee' },
-  },
-});
+// Supabase requires a syntactically valid URL and key during client creation.
+// Use inert placeholders only when configuration is absent; the app will show a
+// setup screen before any auth or database methods are used.
+export const supabase = createClient(
+  isSupabaseConfigured ? supabaseUrl : 'https://placeholder.supabase.co',
+  isSupabaseConfigured ? supabaseAnonKey : 'placeholder-anon-key',
+  {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+    },
+    db: {
+      schema: 'public',
+    },
+    global: {
+      headers: { 'x-application-name': 'Stickee' },
+    },
+  }
+);
 
 // Helper function to handle errors consistently
-const handleSupabaseError = (error: any, context: string) => {
+const handleSupabaseError = (error: unknown, context: string) => {
   console.error(`Supabase error in ${context}:`, error);
   throw error;
 };
@@ -55,7 +64,7 @@ export const getGuestEmailForName = (name: string) => {
   return `guest-${slug || 'u'}-${hashGuestName(normalized)}@${GUEST_EMAIL_DOMAIN}`;
 };
 
-export const isGuestUser = (user: { email?: string | null; user_metadata?: Record<string, any> } | null | undefined) =>
+export const isGuestUser = (user: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined) =>
   !!user && (user.user_metadata?.is_guest === true || (user.email ?? '').endsWith(`@${GUEST_EMAIL_DOMAIN}`));
 
 export const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
