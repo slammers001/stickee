@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useCallback } from "react";
 import {
   IconAlertCircle,
   IconCheckbox,
@@ -222,7 +222,7 @@ export default function Index() {
 
   // Keyboard shortcut for new note - optimized for INP
   useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout>;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     
     const handleKeyDown = (e: KeyboardEvent) => {
       // Check if terms are agreed
@@ -245,7 +245,7 @@ export default function Index() {
       ) {
         e.preventDefault();
         setDialogOpen(true);
-        timeoutId = setTimeout(() => { timeoutId = undefined as any; }, 100);
+        timeoutId = setTimeout(() => { timeoutId = undefined; }, 100);
         return;
       }
       
@@ -261,7 +261,7 @@ export default function Index() {
       ) {
         e.preventDefault();
         setStickyNoteWindowOpen(true);
-        timeoutId = setTimeout(() => { timeoutId = undefined as any; }, 100);
+        timeoutId = setTimeout(() => { timeoutId = undefined; }, 100);
       }
     };
 
@@ -274,7 +274,7 @@ export default function Index() {
   }, [dialogOpen, detailDialogOpen, stickyNoteWindowOpen, termsAgreed]);
 
   // Load reactions for all notes
-  const loadReactions = async (notesToLoad: Note[]) => {
+  const loadReactions = useCallback(async (notesToLoad: Note[]) => {
     if (notesToLoad.length === 0) return;
     
     try {
@@ -302,7 +302,7 @@ export default function Index() {
     } catch (error) {
       console.error('Error in loadReactions:', error);
     }
-  };
+  }, []);
 
   const handleReactionUpdate = (noteId: string, reactions: ReactionSummary[]) => {
     setNoteReactions(prev => ({
@@ -312,7 +312,7 @@ export default function Index() {
   };
 
   // Load notes function
-  const loadNotes = async () => {
+  const loadNotes = useCallback(async () => {
     try {
       setLoading(true);
       // Ensure user exists and update version
@@ -331,9 +331,9 @@ export default function Index() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [loadReactions]);
 
-  const loadAttachments = async () => {
+  const loadAttachments = useCallback(async () => {
     try {
       setAttachmentsLoading(true);
       setAttachments(await fetchAttachments());
@@ -342,19 +342,19 @@ export default function Index() {
     } finally {
       setAttachmentsLoading(false);
     }
-  };
+  }, []);
 
   // Load notes on component mount
   useEffect(() => {
     loadNotes();
     loadAttachments();
-  }, []);
+  }, [loadNotes, loadAttachments]);
 
   useEffect(() => {
     if (activeTab === "attachments") {
       loadAttachments();
     }
-  }, [activeTab]);
+  }, [activeTab, loadAttachments]);
 
   // Filter notes based on search query
   useEffect(() => {
@@ -1292,7 +1292,7 @@ export default function Index() {
 
       {/* Version Display */}
       <div className="fixed bottom-4 left-4 text-xs text-muted-foreground bg-background/80 px-2 py-1 rounded shadow-sm" style={{ fontFamily: 'var(--font-family-handwriting)' }}>
-        Version 2.2.0
+        Version 2.1.1
       </div>
       </div>
     </div>
