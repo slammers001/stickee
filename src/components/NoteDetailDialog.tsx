@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Trash2, Mic, MicOff } from "lucide-react";
+import { Bell, ChevronDown, Paperclip, Trash2, Mic, MicOff } from "lucide-react";
 import { NoteStatus } from "./StickyNote";
 import { UnsavedChangesDialog } from "@/components/UnsavedChangesDialog";
 import { cn, limitInsertedText } from "@/lib/utils";
@@ -271,15 +271,15 @@ export const NoteDetailDialog = ({
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0 mx-4 sm:mx-0">
-          <DialogHeader className="px-6 pt-5 pb-3">
+          <DialogHeader className="px-6 pt-4 pb-2">
             <DialogTitle className="text-base">Edit stickee note</DialogTitle>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-6 pb-2">
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               <aside
                 aria-label="Note color"
-                className="flex w-10 shrink-0 flex-col items-center gap-2 border-r border-foreground/10 pr-3 pt-1"
+                className="flex w-8 shrink-0 flex-col items-center gap-1 border-r border-foreground/10 pr-2 pt-1"
               >
                 {colors.map((c) => (
                   <button
@@ -290,7 +290,7 @@ export const NoteDetailDialog = ({
                     aria-label={`Select ${c} color`}
                     aria-pressed={color === c}
                     className={cn(
-                      "note-composer-swatch h-7 w-7 shrink-0 rounded-full border-2 transition-all",
+                      "note-composer-swatch h-5 w-5 shrink-0 rounded-full border-2 transition-all",
                       colorClasses[c],
                       color === c
                         ? "scale-110 border-foreground shadow-sm"
@@ -317,9 +317,9 @@ export const NoteDetailDialog = ({
                     value={content}
                     onChange={handleContentChange}
                     onKeyDown={handleContentKeyDown}
-                    className="note-composer-field mt-2 min-h-[130px] w-full resize-none border-0 bg-transparent p-0 font-handwriting text-lg leading-relaxed text-foreground shadow-none focus-visible:ring-0 dark:text-white dark:placeholder:text-gray-400"
+                    className="note-composer-field mt-1 min-h-[90px] w-full resize-none border-0 bg-transparent p-0 font-handwriting text-base leading-relaxed text-foreground shadow-none focus-visible:ring-0 dark:text-white dark:placeholder:text-gray-400"
                   />
-                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-foreground/10 pt-2">
+                  <div className="mt-1 flex items-center justify-between gap-2 border-t border-foreground/10 pt-1.5">
                     <small className="text-[11px] text-muted-foreground">
                       {content.length}/1500 · Title {title.length}/20
                     </small>
@@ -359,7 +359,7 @@ export const NoteDetailDialog = ({
                   )}
                   {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
 
-                  <div className="mt-4 space-y-3 border-t border-foreground/10 pt-3">
+                  <div className="mt-3 space-y-2 border-t border-foreground/10 pt-2">
                     <div className="flex items-center gap-3">
                       <label className="w-12 shrink-0 text-xs font-medium text-muted-foreground">Status</label>
                       <div className="flex flex-1 flex-wrap gap-1.5">
@@ -381,34 +381,51 @@ export const NoteDetailDialog = ({
                       </div>
                     </div>
 
-                    {onSaveReminder && (
-                      <ReminderEditor
-                        compact
-                        value={remindAt}
-                        repeat={remindRepeat}
-                        saving={savingReminder}
-                        onChange={(value, repeat) => {
-                          setRemindAt(value);
-                          setRemindRepeat(repeat);
-                        }}
-                        onSave={handleSaveReminder}
-                      />
-                    )}
-
-                    <AttachmentPicker
-                      pending={attachments}
-                      existing={existingAttachments}
-                      onChange={setAttachments}
-                      onRemoveExisting={onRemoveAttachment}
-                      buttonClassName="w-full justify-start"
-                    />
+                    <details className="group rounded-lg border border-foreground/10 bg-muted/20">
+                      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                        <span className="flex-1">More options</span>
+                        {remindAt && (
+                          <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                            <Bell className="h-3.5 w-3.5" /> Reminder set
+                          </span>
+                        )}
+                        {(existingAttachments.length > 0 || attachments.length > 0) && (
+                          <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                            <Paperclip className="h-3.5 w-3.5" /> {existingAttachments.length + attachments.length}
+                          </span>
+                        )}
+                        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="space-y-2 border-t border-foreground/10 p-2">
+                        {onSaveReminder && (
+                          <ReminderEditor
+                            compact
+                            value={remindAt}
+                            repeat={remindRepeat}
+                            saving={savingReminder}
+                            onChange={(value, repeat) => {
+                              setRemindAt(value);
+                              setRemindRepeat(repeat);
+                            }}
+                            onSave={handleSaveReminder}
+                          />
+                        )}
+                        <AttachmentPicker
+                          pending={attachments}
+                          existing={existingAttachments}
+                          onChange={setAttachments}
+                          onRemoveExisting={onRemoveAttachment}
+                          buttonClassName="w-full justify-start"
+                        />
+                      </div>
+                    </details>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <DialogFooter className="flex-row items-center justify-between gap-2 border-t px-6 py-4 sm:flex-row">
+          <DialogFooter className="flex-row items-center justify-between gap-2 border-t px-6 py-3 sm:flex-row">
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
