@@ -711,6 +711,7 @@ export default function Index() {
   const handleTabChange = (tab: SidebarTab) => {
     setActiveTab(tab);
     setFocusedReminderId(null);
+    setSelectedNotes(new Set());
   };
 
   const handleOpenReminder = (reminder: ReminderItem) => {
@@ -929,7 +930,7 @@ export default function Index() {
               </Button>
               
               {/* Select All Button - Hidden on mobile and tablet */}
-              {filteredNotes.length > 0 && (
+              {filteredNotes.length > 0 && activeTab === "notes" && (
                 <>
                   <Button
                     variant="outline"
@@ -959,7 +960,7 @@ export default function Index() {
               )}
 
               {/* Mass Delete Button - appears when notes are selected */}
-              {selectedNotes.size > 0 && (
+              {selectedNotes.size > 0 && activeTab === "notes" && (
                 <>
                   <div className="h-6 w-px bg-border"></div>
                   <Button
