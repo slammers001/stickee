@@ -32,9 +32,6 @@ export const UnsavedChangesDialog = ({
           </p>
         </div>
         <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
-            Cancel
-          </Button>
           <Button variant="secondary" className="w-full sm:w-auto" onClick={onDiscard}>
             Discard Changes
           </Button>
