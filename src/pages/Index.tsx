@@ -16,8 +16,7 @@ import {
   updateNote as updateNoteService, 
   deleteNote as deleteNoteService,
   updateNotePinStatus as updateNotePinStatusService,
-  updateNoteStatus as updateNoteStatusService,
-  reorderNotes as reorderNotesService
+  updateNoteStatus as updateNoteStatusService
 } from "@/services/notesService";
 import { archiveNote } from "@/services/archiveService";
 import { ensureUserExists, updateUserVersion } from "@/services/userService";
@@ -28,7 +27,6 @@ import { TermsPopup } from "@/components/TermsPopup";
 import { applyAppFont, getCssFontFamily } from "@/utils/fonts";
 import { IssueReportButton } from "@/components/IssueReportButton";
 import { IssueReportDialog } from "@/components/IssueReportDialog";
-import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { SearchBar } from "@/components/SearchBar";
 import { StickyNote } from "@/components/StickyNote";
 import { AddNoteDialog } from "@/components/AddNoteDialog";
@@ -82,6 +80,9 @@ export default function Index() {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  const pinnedNotes = filteredNotes.filter(note => note.pinned);
+  const unpinnedNotes = filteredNotes.filter(note => !note.pinned);
   const [currentFont, setCurrentFont] = useState(
     () => localStorage.getItem("stickee-font-family") || "onest"
   );
@@ -571,65 +572,6 @@ export default function Index() {
       console.error('Error deleting note:', error);
     }
   };
-
-  const reorderNotes = async (fromIndex: number, toIndex: number) => {
-    try {
-      const allUnpinnedNotes = notes.filter(note => !note.pinned);
-      const allPinnedNotes = notes.filter(note => note.pinned);
-      
-      // Find the actual note being moved by getting the corresponding note from the full notes list
-      const filteredUnpinnedNotes = filteredNotes.filter(note => !note.pinned);
-      const movedNote = filteredUnpinnedNotes[fromIndex];
-      const actualNote = allUnpinnedNotes.find(n => n.id === movedNote.id);
-      
-      if (!actualNote) return;
-      
-      // Find the actual index in the full notes array
-      const actualFromIndex = allUnpinnedNotes.findIndex(n => n.id === actualNote.id);
-      
-      // Create a copy of all unpinned notes and remove the dragged note
-      const reorderedUnpinned = [...allUnpinnedNotes];
-      reorderedUnpinned.splice(actualFromIndex, 1); // Remove the dragged note
-      
-      // Find the actual position where we want to insert
-      // If dropping on a note after the dragged note's original position, we need to adjust the index
-      let actualToIndex = toIndex;
-      if (actualFromIndex < toIndex) {
-        // If moving forward, the index shifts by 1 after removal
-        actualToIndex = toIndex + 1;
-      }
-      
-      // Insert the dragged note at the new position
-      reorderedUnpinned.splice(actualToIndex, 0, actualNote);
-      
-      // Combine pinned notes (always first) with reordered unpinned notes
-      const newOrder = [...allPinnedNotes, ...reorderedUnpinned];
-      
-      // Update the database
-      await reorderNotesService(newOrder);
-      
-      // Update local state
-      setNotes(newOrder);
-      setFilteredNotes(newOrder);
-      // Note moved silently - no notification
-    } catch (error) {
-      console.error('Error reordering notes:', error);
-    }
-  };
-
-  // Separate pinned and unpinned notes for drag and drop
-  const pinnedNotes = filteredNotes.filter(note => note.pinned);
-  const unpinnedNotes = filteredNotes.filter(note => !note.pinned);
-  
-  const {
-    draggedItem,
-    dragOverIndex,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    handleMouseOver,
-    handleMouseLeave,
-  } = useDragAndDrop(unpinnedNotes, reorderNotes);
 
   const handleQuickNote = async (content: string, color: string) => {
     if (!termsAgreed) {
@@ -1188,24 +1130,11 @@ export default function Index() {
                 remindDone={remindersByNoteId[note.id]?.state !== 'pending'}
               />
             ))}
-            {/* Unpinned notes - draggable */}
             {unpinnedNotes.map((note, index) => (
               <div
                 key={note.id}
-                onMouseDown={(e) => handleMouseDown(e, index, note.id)}
-                onMouseMove={handleMouseMove}
-                onMouseUp={() => handleMouseUp(index)}
-                onMouseOver={() => handleMouseOver(index)}
-                onMouseLeave={handleMouseLeave}
-                className={cn(
-                  "transition-all duration-200 relative cursor-move",
-                  draggedItem?.index === index ? "opacity-50" : ""
-                )}
+                className={cn("transition-all duration-200 relative cursor-move")}
               >
-                {/* Drop indicator line */}
-                {dragOverIndex === index && (
-                  <div className="absolute left-2 top-0 bottom-0 w-1 bg-primary rounded-full transition-all duration-200 z-10" />
-                )}
                 <StickyNote
                   id={note.id}
                   title={note.title}
