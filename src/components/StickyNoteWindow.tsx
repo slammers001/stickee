@@ -51,7 +51,7 @@ export function StickyNoteWindow({ isOpen, onClose, initialColor = 'yellow' }: S
         
         // Get the current theme and font preference
         const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const savedFont = localStorage.getItem("stickee-font-family") || "indie-flower";
+        const savedFont = localStorage.getItem("stickee-font-family") || "onest";
         const fontFamily = getCssFontFamily(savedFont);
         const googleFontUrl = getGoogleFontStylesheetUrl(savedFont);
         
