@@ -17,6 +17,7 @@ import { soundEffects } from "@/utils/soundEffects";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { Mic, MicOff } from "lucide-react";
 import { ReminderEditor } from "@/components/ReminderEditor";
+import { ChevronDown } from "lucide-react";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 import type { ReminderRepeat } from "@/types/note";
 
@@ -72,6 +73,7 @@ export const AddNoteDialog = ({ open, onOpenChange, onSave }: AddNoteDialogProps
   const [remindAt, setRemindAt] = useState<string | null>(null);
   const [remindRepeat, setRemindRepeat] = useState<ReminderRepeat>("none");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [showOptional, setShowOptional] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const {
@@ -94,6 +96,7 @@ export const AddNoteDialog = ({ open, onOpenChange, onSave }: AddNoteDialogProps
     setRemindAt(null);
     setRemindRepeat("none");
     setAttachments([]);
+    setShowOptional(false);
   };
 
   const handleSave = () => {
@@ -307,23 +310,43 @@ export const AddNoteDialog = ({ open, onOpenChange, onSave }: AddNoteDialogProps
                 </div>
               </div>
 
-              <ReminderEditor
-                compact
-                value={remindAt}
-                repeat={remindRepeat}
-                onChange={(value, repeat) => {
-                  setRemindAt(value);
-                  setRemindRepeat(repeat);
-                }}
-              />
-
-              <div className="pt-3">
-                <AttachmentPicker
-                  pending={attachments}
-                  onChange={setAttachments}
-                  buttonClassName="w-full justify-start"
-                />
+              <div className="flex items-center gap-3">
+                
+                <div
+                  onClick={() => setShowOptional(!showOptional)}
+                  className="flex items-center gap-2 cursor-pointer select-none"
+                >
+                  <span className="text-xs font-medium text-muted-foreground">Optional</span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 ml-1 opacity-60 transition-transform",
+                      showOptional ? "rotate-180" : ""
+                    )}
+                  />
+                </div>
               </div>
+
+              {showOptional && (
+                <>
+                  <ReminderEditor
+                    compact
+                    value={remindAt}
+                    repeat={remindRepeat}
+                    onChange={(value, repeat) => {
+                      setRemindAt(value);
+                      setRemindRepeat(repeat);
+                    }}
+                  />
+
+                  <div className="pt-3">
+                    <AttachmentPicker
+                      pending={attachments}
+                      onChange={setAttachments}
+                      buttonClassName="w-full justify-start"
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
