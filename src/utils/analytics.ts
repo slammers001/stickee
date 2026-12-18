@@ -24,7 +24,7 @@ export const analytics = {
   page: (pageName?: string, properties?: Record<string, any>) => {
     if (typeof window !== 'undefined' && window.posthog) {
       window.posthog.capture('$pageview', {
-        ...(pageName && { $current_url: pageName }),
+        ...(pageName && { page_name: pageName }),
         ...properties
       });
     }
