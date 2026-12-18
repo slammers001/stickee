@@ -145,7 +145,7 @@ export function ReminderEditor({
               setCalendarOpen((current) => !current);
             }}
             className={cn(
-              "flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-0",
+              "flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm focus:outline-none focus:ring-0",
               !activeDate && "text-muted-foreground"
             )}
           >
@@ -166,7 +166,7 @@ export function ReminderEditor({
                   onClick={() =>
                     setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -179,7 +179,7 @@ export function ReminderEditor({
                   onClick={() =>
                     setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -201,7 +201,7 @@ export function ReminderEditor({
                       type="button"
                       onClick={() => commitDate(date)}
                       className={cn(
-                        "h-8 rounded-md text-xs transition-colors hover:bg-accent hover:text-accent-foreground",
+                        "h-8 rounded-md text-xs transition-colors",
                         !isCurrentMonth && "text-muted-foreground/50",
                         isToday && "ring-1 ring-primary/40",
                         isSelected &&
@@ -243,7 +243,7 @@ export function ReminderEditor({
             aria-haspopup="listbox"
             aria-expanded={repeatMenuOpen}
             onClick={() => setRepeatMenuOpen((current) => !current)}
-            className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-0"
+            className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-0"
           >
             <span>{repeats.find((option) => option.value === repeat)?.label ?? "Once"}</span>
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -265,8 +265,8 @@ export function ReminderEditor({
                     setRepeatMenuOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground",
-                    repeat === option.value && "bg-accent text-accent-foreground"
+                    "flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm",
+                    repeat === option.value && "bg-gray-100 text-gray-900"
                   )}
                 >
                   {option.label}
@@ -283,7 +283,7 @@ export function ReminderEditor({
             <Button
               key={preset.label}
               type="button"
-              variant="outline"
+              variant="default"
               size="sm"
               onClick={() => onChange(preset.value, repeat)}
               className="text-xs"
@@ -306,7 +306,7 @@ export function ReminderEditor({
         {value && (
           <Button
             type="button"
-            variant="ghost"
+            variant="default"
             size="sm"
             onClick={handleClear}
             className="text-xs text-muted-foreground hover:text-foreground"

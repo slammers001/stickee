@@ -71,9 +71,8 @@ export function AttachmentPicker({
       />
       <Button
         type="button"
-        variant="outline"
         size="sm"
-        className={cn("w-fit", buttonClassName)}
+        className={cn("w-fit", "bg-background", "hover:bg-background", buttonClassName)}
         disabled={busy}
         onClick={() => inputRef.current?.click()}
       >
