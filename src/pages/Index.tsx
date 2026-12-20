@@ -917,7 +917,6 @@ export default function Index() {
             </div>
             <div className="flex items-center gap-2 sm:gap-4 ml-auto flex-shrink-0">
               <SearchBar onSearch={termsAgreed ? handleSearch : () => {}} disabled={!termsAgreed} />
-              <div className="h-6 w-px bg-border hidden md:block"></div>
               
               {/* Mobile Issue Icon Button */}
               <Button
@@ -976,7 +975,7 @@ export default function Index() {
                 </>
               )}
               
-              {(filteredNotes.length > 0 || selectedNotes.size > 0) && (
+              {(filteredNotes.length > 0 || selectedNotes.size > 0) && activeTab === "notes" && (
                 <div className="h-6 w-px bg-border hidden md:block"></div>
               )}
               
@@ -986,7 +985,7 @@ export default function Index() {
                 className="hidden md:flex flex-1 md:flex-none"
               />
               
-              <div className="h-6 w-px bg-border hidden md:block"></div>
+              {activeTab === "notes" && <div className="h-6 w-px bg-border hidden md:block"></div>}
               <Button
                 onClick={(e) => {
                   if (!termsAgreed) {
