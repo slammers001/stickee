@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { Note, NoteStatus } from "@/types/note";
 import { cn } from "@/lib/utils";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Plus } from "lucide-react";
 import { LinkableText } from "./LinkableText";
+import { Button } from "./ui/button";
 
 const COLUMNS: { id: NoteStatus; label: string }[] = [
   { id: "Backlog", label: "Backlog" },
@@ -43,9 +44,10 @@ interface KanbanBoardProps {
   onStatusChange: (noteId: string, newStatus: NoteStatus) => void;
   onNoteClick: (note: Note) => void;
   searchQuery?: string;
+  onCreateNote?: () => void;
 }
 
-export function KanbanBoard({ notes, onStatusChange, onNoteClick, searchQuery = "" }: KanbanBoardProps) {
+export function KanbanBoard({ notes, onStatusChange, onNoteClick, searchQuery = "", onCreateNote }: KanbanBoardProps) {
   const [dragOverColumn, setDragOverColumn] = useState<NoteStatus | null>(null);
   const [draggedNoteId, setDraggedNoteId] = useState<string | null>(null);
 
@@ -92,6 +94,19 @@ export function KanbanBoard({ notes, onStatusChange, onNoteClick, searchQuery = 
         <p className="mb-4 text-sm text-muted-foreground font-handwriting">
           Showing results for &quot;{searchLabel}&quot;
         </p>
+      )}
+      {!hasSearch && notes.length === 0 && (
+        <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-3 border-2 border-dashed border-foreground/20 bg-card px-4 py-3">
+          <p className="text-base text-muted-foreground font-handwriting text-center sm:text-left">
+            Your Stickeeboard is empty. Create a note to see it here!
+          </p>
+          {onCreateNote && (
+            <Button onClick={onCreateNote} className="flex-shrink-0">
+              <Plus size={16} className="mr-2" />
+              Create a note
+            </Button>
+          )}
+        </div>
       )}
       <div className="flex gap-6 min-h-[calc(100vh-12rem)]">
         {COLUMNS.map((column) => {
