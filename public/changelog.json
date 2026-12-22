@@ -1,6 +1,14 @@
 
 [
   {
+    "version": "2.2.0",
+    "title": "What's Changed",
+    "description": "Added new features including attachment support, a create-note prompt on empty boards, duplicate pageview fix, sidebar changelog integration, pink note colors for reminders, and temporary reordering removal to enable future functionality.",
+    "author": "@slammers001",
+    "date": "2026-12-22",
+    "type": "feature"
+  },
+  {
     "version": "2.1.0",
     "title": "Guest Mode",
     "description": "Introduced Guest Mode, allowing users to use Stickee without an email address. Simply choose a name and password, and your notes are saved to your own account.",
