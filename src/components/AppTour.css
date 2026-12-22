@@ -1,0 +1,355 @@
+/* Guided app tour — sticky-note card + spotlight ring.
+   Colours come from the theme tokens in index.css so light and dark both work. */
+
+.tour-root {
+  --tour-overlay: hsl(220 13% 10% / 0.52);
+  --tour-ring: hsl(var(--note-yellow));
+  --tour-card-shadow:
+    0 22px 45px -14px rgb(0 0 0 / 0.38),
+    0 8px 18px -6px rgb(0 0 0 / 0.18),
+    inset 0 -3px 0 rgb(0 0 0 / 0.05);
+}
+
+.dark .tour-root {
+  --tour-overlay: hsl(0 0% 0% / 0.66);
+  --tour-card-shadow:
+    0 22px 45px -14px rgb(0 0 0 / 0.7),
+    0 8px 18px -6px rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+.tour-blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: transparent;
+}
+
+.tour-blocker-dim {
+  background: var(--tour-overlay);
+}
+
+/* The spot is a transparent window: a huge box-shadow dims everything around it. */
+.tour-spot {
+  position: fixed;
+  z-index: 101;
+  pointer-events: none;
+  border-radius: 14px;
+  outline: 3px solid var(--tour-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 9999px var(--tour-overlay);
+  transition:
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-spot::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 20px;
+  border: 2px solid var(--tour-ring);
+  opacity: 0;
+  animation: tour-pulse 2s ease-out infinite;
+}
+
+@keyframes tour-pulse {
+  0% {
+    transform: scale(0.985);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.035);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.035);
+    opacity: 0;
+  }
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 102;
+  width: min(380px, calc(100vw - 24px));
+  padding: 20px;
+  border-radius: 18px;
+  border: 2px solid hsl(var(--foreground) / 0.14);
+  background-color: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: var(--tour-card-shadow);
+  outline: none;
+  animation: tour-card-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* The rest of the app swaps fonts at runtime, the tour keeps its own. */
+  font-family: var(--font-family-base);
+}
+
+.dark .tour-card {
+  border-color: hsl(var(--border));
+}
+
+@keyframes tour-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tour-card:focus-visible {
+  outline: none;
+}
+
+/* Little rotated square that points at the highlighted element. */
+.tour-caret {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background-color: hsl(var(--card));
+  border-left: 2px solid hsl(var(--foreground) / 0.14);
+  border-top: 2px solid hsl(var(--foreground) / 0.14);
+}
+
+.dark .tour-caret {
+  border-color: hsl(var(--border));
+}
+
+.tour-caret-top {
+  transform: rotate(45deg);
+}
+
+.tour-caret-bottom {
+  transform: rotate(225deg);
+}
+
+.tour-caret-left {
+  transform: rotate(-45deg);
+}
+
+.tour-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  color: #2b2418;
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.08),
+    0 2px 5px rgb(0 0 0 / 0.12);
+  transform: rotate(-3deg);
+}
+
+.tour-accent-yellow { background-color: hsl(var(--note-yellow)); }
+.tour-accent-pink { background-color: hsl(var(--note-pink)); }
+.tour-accent-blue { background-color: hsl(var(--note-blue)); }
+.tour-accent-green { background-color: hsl(var(--note-green)); }
+.tour-accent-purple { background-color: hsl(var(--note-purple)); }
+.tour-accent-orange { background-color: hsl(var(--note-orange)); }
+.tour-accent-teal { background-color: hsl(var(--note-teal)); }
+.tour-accent-lavender { background-color: hsl(var(--note-lavender)); }
+.tour-accent-peach { background-color: hsl(var(--note-peach)); }
+.tour-accent-mint { background-color: hsl(var(--note-mint)); }
+
+.tour-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  opacity: 0.45;
+  transition:
+    width 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.tour-dot-active {
+  width: 18px;
+  opacity: 1;
+}
+
+.tour-hint {
+  display: block;
+  margin-top: 14px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.tour-hint kbd {
+  display: inline-block;
+  margin: 0 3px;
+  padding: 0 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: hsl(var(--foreground));
+  border-radius: 5px;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+  box-shadow: 0 1px 0 hsl(var(--border));
+}
+
+/* Buttons are plain elements so the app's broad `button` rules (e.g. the dark
+   mode hover reset) don't restyle them. */
+.tour-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.tour-btn:focus-visible,
+.tour-skip:focus-visible,
+.tour-x:focus-visible {
+  outline: 2px solid hsl(var(--foreground) / 0.55);
+  outline-offset: 2px;
+}
+
+.tour-btn:active {
+  transform: translateY(1px);
+}
+
+.tour-primary {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--foreground) / 0.12);
+  box-shadow: 0 2px 0 hsl(var(--foreground) / 0.12);
+}
+
+.tour-primary:hover {
+  background-color: hsl(var(--primary) / 0.85) !important;
+}
+
+.tour-back {
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+
+.tour-back:hover {
+  background-color: hsl(var(--muted)) !important;
+}
+
+.tour-skip {
+  padding: 6px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: hsl(var(--muted-foreground) / 0.4);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.tour-skip:hover {
+  color: hsl(var(--foreground));
+}
+
+.tour-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tour-x:hover {
+  background-color: hsl(var(--muted)) !important;
+  color: hsl(var(--foreground));
+}
+
+/* Narrow screens: trim the padding so the card has room to breathe. */
+@media (max-width: 480px) {
+  .tour-card {
+    padding: 18px 16px;
+  }
+}
+
+/* The app's mobile stylesheet forces min sizes and padding on every button;
+   keep the tour controls compact and inside the card. */
+@media (max-width: 768px) {
+  .tour-card button.tour-btn,
+  .tour-card button.tour-skip,
+  .tour-card button.tour-x {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 14px !important;
+  }
+
+  .tour-card button.tour-skip {
+    padding: 6px 6px !important;
+  }
+
+  .tour-card button.tour-x {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+  }
+
+  /* The phone stylesheet hides text in every button, which blanks out the
+     drawer's labels. While the tour is pointing at the drawer, show them. */
+  body.tour-sidebar-open aside nav button > span:first-child {
+    display: flex !important;
+  }
+
+  body.tour-sidebar-open aside nav button > span:not(:first-child) {
+    display: block !important;
+  }
+
+  body.tour-sidebar-open aside nav button > span:not(:first-child) > span {
+    display: block !important;
+  }
+
+  body.tour-sidebar-open aside nav button > span.ml-auto {
+    display: flex !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-card,
+  .tour-spot::after {
+    animation: none;
+  }
+
+  .tour-spot,
+  .tour-dot {
+    transition: none;
+  }
+}

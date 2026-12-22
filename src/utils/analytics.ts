@@ -78,5 +78,9 @@ export const AnalyticsEvents = {
   REMINDER_COMPLETED: 'reminder_completed',
   REMINDER_DISMISSED: 'reminder_dismissed',
   REMINDER_SNOOZED: 'reminder_snoozed',
-  REMINDER_CLEARED: 'reminder_cleared'
+  REMINDER_CLEARED: 'reminder_cleared',
+  TOUR_STARTED: 'tour_started',
+  TOUR_STEP_VIEWED: 'tour_step_viewed',
+  TOUR_COMPLETED: 'tour_completed',
+  TOUR_SKIPPED: 'tour_skipped'
 } as const;

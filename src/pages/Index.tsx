@@ -60,6 +60,9 @@ import {
 } from "@/services/attachmentsService";
 import { AttachmentsPanel } from "@/components/AttachmentsPanel";
 import type { NoteAttachment } from "@/types/attachment";
+import { AppTour } from "@/components/AppTour";
+import { useTour } from "@/hooks/useTour";
+import { TOUR_STEPS, type TourCloseReason } from "@/lib/tour";
 
 // Using the Note interface from types/note.ts
 
@@ -98,6 +101,43 @@ export default function Index() {
     if (typeof window === "undefined") return false;
     return window.innerWidth < 768;
   });
+
+  // Guided tour: opens by itself the first time a user is on the app shell
+  // (after agreeing to the terms) and can be replayed from the sidebar or Settings.
+  const tour = useTour({
+    ready: !loading && termsAgreed,
+    totalSteps: TOUR_STEPS.length,
+  });
+
+  const handleTourClose = (reason: TourCloseReason) => {
+    tour.close(reason);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarCollapsed(true);
+    }
+  };
+
+  const tourStep = tour.open ? TOUR_STEPS[tour.stepIndex] : undefined;
+  const tourShowsSidebarItem = !!tourStep?.target?.startsWith('[data-tour="nav-');
+
+  // Each tour step decides which tab should be visible behind it. On phones the
+  // sidebar is a drawer, so it only slides in for the steps that point at it.
+  useEffect(() => {
+    if (!tourStep) return;
+    setActiveTab(tourStep.tab);
+    setFocusedReminderId(null);
+    setSelectedNotes(new Set());
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarCollapsed(!tourShowsSidebarItem);
+    }
+  }, [tourStep, tourShowsSidebarItem]);
+
+  // The app's phone stylesheet hides text inside every button; while the tour
+  // is pointing at the drawer, let its labels show so there is something to see.
+  useEffect(() => {
+    const showLabels = tourShowsSidebarItem;
+    document.body.classList.toggle("tour-sidebar-open", showLabels);
+    return () => document.body.classList.remove("tour-sidebar-open");
+  }, [tourShowsSidebarItem]);
   
   // Checklist state and handlers
   const {
@@ -241,6 +281,7 @@ export default function Index() {
         !dialogOpen &&
         !detailDialogOpen &&
         !stickyNoteWindowOpen &&
+        !tour.open &&
         document.activeElement?.tagName !== 'INPUT' &&
         document.activeElement?.tagName !== 'TEXTAREA'
       ) {
@@ -258,7 +299,8 @@ export default function Index() {
         !e.metaKey &&
         !dialogOpen &&
         !detailDialogOpen &&
-        !stickyNoteWindowOpen
+        !stickyNoteWindowOpen &&
+        !tour.open
       ) {
         e.preventDefault();
         setStickyNoteWindowOpen(true);
@@ -272,7 +314,7 @@ export default function Index() {
       document.removeEventListener('keydown', handleKeyDown);
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [dialogOpen, detailDialogOpen, stickyNoteWindowOpen, termsAgreed]);
+  }, [dialogOpen, detailDialogOpen, stickyNoteWindowOpen, termsAgreed, tour.open]);
 
   // Load reactions for all notes
   const loadReactions = async (notesToLoad: Note[]) => {
@@ -864,6 +906,7 @@ export default function Index() {
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         reminderCount={dueCount}
+        onStartTour={() => tour.start("sidebar")}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -1000,6 +1043,8 @@ export default function Index() {
                 disabled={!termsAgreed}
                 className="bg-primary hover:bg-primary/90 flex-shrink-0"
                 id={showEmptyStateIcon ? undefined : NEW_NOTE_TOUR_TARGET_ID}
+                data-tour="new-note"
+                aria-label="New note"
               >
                 <IconPlus stroke={2} className="h-5 w-5" />
               </Button>
@@ -1079,7 +1124,7 @@ export default function Index() {
           </div>
         </main>
       ) : activeTab === "settings" ? (
-        <SettingsPanel onFontChange={setCurrentFont} />
+        <SettingsPanel onFontChange={setCurrentFont} onStartTour={() => tour.start("settings")} />
       ) : (
       <main className="container mx-auto px-4 py-8">
         {filteredNotes.length === 0 ? (
@@ -1231,6 +1276,15 @@ export default function Index() {
         Version 2.2.0
       </div>
       </div>
+
+      {/* Guided Tour */}
+      <AppTour
+        open={tour.open}
+        stepIndex={tour.stepIndex}
+        onNext={tour.next}
+        onBack={tour.back}
+        onClose={handleTourClose}
+      />
     </div>
   );
 };
