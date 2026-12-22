@@ -1,7 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { analytics } from "./utils/analytics";
 
 // Initialize PostHog
 const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
@@ -30,13 +29,6 @@ if (POSTHOG_API_KEY) {
 const theme = localStorage.getItem('stickee-theme') || 'light';
 if (theme === 'dark') {
   document.documentElement.classList.add('dark');
-}
-
-// Initialize PostHog page tracking
-if (analytics.isReady()) {
-  analytics.page('Stickee App');
-} else {
-  console.log("PostHog not available");
 }
 
 const rootElement = document.getElementById("root");
