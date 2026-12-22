@@ -14,6 +14,7 @@ export interface Note {
   status: NoteStatus;
   lastUpdated: number;
   last_updated?: number; // For Supabase compatibility
+  order_num?: number; // For reordering notes
   pinned: boolean;
   user_id?: string; // Made optional
   created_at?: string; // For Supabase compatibility
