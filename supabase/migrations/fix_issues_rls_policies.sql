@@ -7,24 +7,17 @@ DROP POLICY IF EXISTS "Users can insert their own issues" ON issues;
 DROP POLICY IF EXISTS "Users can update their own issues" ON issues;
 DROP POLICY IF EXISTS "Users can delete their own issues" ON issues;
 
--- Create new policies that work with the public.users system
--- Since the app uses a custom user ID system without authentication,
--- we need to allow access based on the user_id field directly
-
+-- Only authenticated users can access their own issues
 CREATE POLICY "Users can view their own issues" ON issues
-  FOR SELECT USING (true);
+  FOR SELECT TO authenticated USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can insert their own issues" ON issues
-  FOR INSERT WITH CHECK (true);
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 
 CREATE POLICY "Users can update their own issues" ON issues
-  FOR UPDATE USING (true);
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
 
 CREATE POLICY "Users can delete their own issues" ON issues
-  FOR DELETE USING (true);
-
--- Alternatively, if you want more restrictive policies, you could use:
--- CREATE POLICY "Users can view their own issues" ON issues
---   FOR SELECT USING (user_id = current_setting('app.current_user_id', true));
-
--- But for now, we'll allow all operations since the app manages user IDs locally
+  FOR DELETE TO authenticated USING (auth.uid() = user_id);

@@ -5,18 +5,20 @@ DROP POLICY IF EXISTS "Users can insert their own issues" ON issues;
 DROP POLICY IF EXISTS "Users can update their own issues" ON issues;
 DROP POLICY IF EXISTS "Users can delete their own issues" ON issues;
 
--- Create more permissive policies that handle null auth.uid()
+-- Only authenticated users can access their own issues
 CREATE POLICY "Users can view their own issues" ON issues
-  FOR SELECT USING (auth.uid() = user_id OR auth.uid() IS NULL);
+  FOR SELECT TO authenticated USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can insert their own issues" ON issues
-  FOR INSERT WITH CHECK (auth.uid() = user_id OR auth.uid() IS NULL);
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 
 CREATE POLICY "Users can update their own issues" ON issues
-  FOR UPDATE USING (auth.uid() = user_id OR auth.uid() IS NULL);
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
 
 CREATE POLICY "Users can delete their own issues" ON issues
-  FOR DELETE USING (auth.uid() = user_id OR auth.uid() IS NULL);
+  FOR DELETE TO authenticated USING (auth.uid() = user_id);
 
 -- Alternative: Temporarily disable RLS for testing
 -- ALTER TABLE issues DISABLE ROW LEVEL SECURITY;
