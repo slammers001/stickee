@@ -1045,6 +1045,13 @@ export default function Index() {
           onStatusChange={handleStatusChange}
           onNoteClick={handleNoteClick}
           searchQuery={searchQuery}
+          onCreateNote={() => {
+            if (!termsAgreed) {
+              toast.error("You must agree to the Terms of Service to create notes");
+              return;
+            }
+            setDialogOpen(true);
+          }}
         />
       ) : activeTab === "archive" ? (
         <ArchivedNotesPanel onNotesRefresh={loadNotes} />
