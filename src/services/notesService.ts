@@ -209,26 +209,28 @@ export const updateNotePinStatus = async (id: string, pinned: boolean): Promise<
   return updateNote(id, { pinned });
 };
 
-// Reorder notes (update lastUpdated to maintain new order)
+// Reorder notes by spacing out their updated_at values. getNotes() lists the
+// newest updated_at first, so the first note in the list gets the newest stamp.
 export const reorderNotes = async (notes: Note[]): Promise<void> => {
   try {
     const userId = await getUserId();
-    
-    // Use a base timestamp and add index to create sequential order
-    const baseTimestamp = Date.now() - 1000000; // Base timestamp in the past
-    
-    // Update all notes with new timestamps to reflect order
+
+    // Keep every stamp in the past so a note edited later still jumps to the
+    // front, and leave enough room for the whole list.
+    const baseTimestamp = Date.now() - (notes.length + 60) * 1000;
+
     const updates = notes.map((note, index) => {
-      // Create sequential timestamps based on position
-      const newTimestamp = baseTimestamp + (index * 1000); // 1 second intervals
+      const newTimestamp = baseTimestamp + (notes.length - index) * 1000;
       return supabase
         .from('notes')
-        .update({ updated_at: new Date(newTimestamp).toISOString() }) // Use updated_at instead of last_updated
+        .update({ updated_at: new Date(newTimestamp).toISOString() })
         .eq('id', note.id)
         .eq('user_id', userId);
     });
 
-    await Promise.all(updates);
+    const results = await Promise.all(updates);
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw failed.error;
   } catch (error) {
     console.error('Error reordering notes:', error);
     throw error;

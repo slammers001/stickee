@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import {
   IconAlertCircle,
   IconCheckbox,
@@ -16,7 +16,8 @@ import {
   updateNote as updateNoteService, 
   deleteNote as deleteNoteService,
   updateNotePinStatus as updateNotePinStatusService,
-  updateNoteStatus as updateNoteStatusService
+  updateNoteStatus as updateNoteStatusService,
+  reorderNotes as reorderNotesService
 } from "@/services/notesService";
 import { archiveNote } from "@/services/archiveService";
 import { ensureUserExists, updateUserVersion } from "@/services/userService";
@@ -33,6 +34,8 @@ import { StickyNote } from "@/components/StickyNote";
 import { AddNoteDialog } from "@/components/AddNoteDialog";
 import { MassDeleteDialog } from "@/components/MassDeleteDialog";
 import { useChecklist } from "@/hooks/useChecklist";
+import { useNoteReorder } from "@/hooks/useNoteReorder";
+import "@/components/NoteReorder.css";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/types/note";
 import type { StickyNoteStatus } from "@/types/note";
@@ -97,6 +100,8 @@ export default function Index() {
   const [showMassDeleteDialog, setShowMassDeleteDialog] = useState(false);
   const [activeTab, setActiveTab] = useState<SidebarTab>("notes");
   const [focusedReminderId, setFocusedReminderId] = useState<string | null>(null);
+  const reorderSaveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const reorderSaveCountRef = useRef(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.innerWidth < 768;
@@ -867,6 +872,44 @@ export default function Index() {
     toast.success(`Added "${template.title}" template to your board`);
   };
 
+  const handleReorderNotes = (orderedIds: string[]) => {
+    const notesById = new Map(notes.map((note) => [note.id, note]));
+    const reordered = orderedIds
+      .map((id) => notesById.get(id))
+      .filter((note): note is Note => Boolean(note));
+    const included = new Set(reordered.map((note) => note.id));
+    const nextNotes = [...reordered, ...notes.filter((note) => !included.has(note.id))];
+
+    setNotes(nextNotes);
+    setFilteredNotes((previous) => (searchQuery.trim() ? previous : nextNotes));
+
+    // Saves run one after another so quick drags always leave the latest order
+    // in the database.
+    const saveNumber = ++reorderSaveCountRef.current;
+    reorderSaveQueueRef.current = reorderSaveQueueRef.current
+      .catch(() => undefined)
+      .then(() => reorderNotesService(nextNotes))
+      .catch(async (error) => {
+        console.error("Error reordering notes:", error);
+        if (saveNumber !== reorderSaveCountRef.current) return;
+        toast.error("Couldn't save the new note order");
+        try {
+          const loadedNotes = await fetchNotes();
+          setNotes(loadedNotes);
+          setFilteredNotes(loadedNotes);
+        } catch (reloadError) {
+          console.error("Error reloading notes after reorder failure:", reloadError);
+        }
+      });
+  };
+
+  const reorderDisabled = Boolean(searchQuery.trim()) || selectedNotes.size > 0;
+  const { draggingId, dropBar, getCardProps } = useNoteReorder({
+    items: [...pinnedNotes, ...unpinnedNotes],
+    onReorder: handleReorderNotes,
+    disabled: reorderDisabled,
+  });
+
   if (loading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
@@ -879,6 +922,41 @@ export default function Index() {
   );
   const attachmentNoteTitles = Object.fromEntries(
     activeNotes.map(note => [note.id, note.title || 'Untitled note']),
+  );
+
+  const renderNote = (note: Note) => (
+    <div
+      key={note.id}
+      data-note-card
+      data-note-id={note.id}
+      data-note-pinned={note.pinned ? "true" : "false"}
+      className={cn(
+        "note-reorder-card relative transition-all duration-200",
+        reorderDisabled && "note-reorder-off",
+        draggingId === note.id && "note-dragging",
+      )}
+      {...(reorderDisabled ? {} : getCardProps(note.id))}
+    >
+      <StickyNote
+        id={note.id}
+        title={note.title}
+        content={note.content}
+        color={note.color}
+        status={note.status}
+        pinned={note.pinned}
+        reactions={noteReactions[note.id] || []}
+        onReactionUpdate={(reactions) => handleReactionUpdate(note.id, reactions)}
+        onClick={() => handleNoteClick(note)}
+        onTogglePin={() => togglePin(note.id)}
+        onArchive={() => handleArchive(note.id)}
+        onToggleSelect={() => handleToggleSelect(note.id)}
+        isSelected={selectedNotes.has(note.id)}
+        showSelectionCheckbox={selectedNotes.size > 0}
+        fontFamily={getCssFontFamily(currentFont)}
+        remindAt={remindersByNoteId[note.id]?.remindAt}
+        remindDone={remindersByNoteId[note.id]?.state !== 'pending'}
+      />
+    </div>
   );
 
   return (
@@ -1142,56 +1220,13 @@ export default function Index() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
-            {/* Pinned notes - not draggable */}
-            {pinnedNotes.map((note) => (
-              <StickyNote
-                key={note.id}
-                id={note.id}
-                title={note.title}
-                content={note.content}
-                color={note.color}
-                status={note.status}
-                pinned={note.pinned}
-                reactions={noteReactions[note.id] || []}
-                onReactionUpdate={(reactions) => handleReactionUpdate(note.id, reactions)}
-                onClick={() => handleNoteClick(note)}
-                onTogglePin={() => togglePin(note.id)}
-                onArchive={() => handleArchive(note.id)}
-                onToggleSelect={() => handleToggleSelect(note.id)}
-                isSelected={selectedNotes.has(note.id)}
-                showSelectionCheckbox={selectedNotes.size > 0}
-                fontFamily={getCssFontFamily(currentFont)}
-                remindAt={remindersByNoteId[note.id]?.remindAt}
-                remindDone={remindersByNoteId[note.id]?.state !== 'pending'}
-              />
-            ))}
-            {unpinnedNotes.map((note, index) => (
-              <div
-                key={note.id}
-                className={cn("transition-all duration-200 relative cursor-move")}
-              >
-                <StickyNote
-                  id={note.id}
-                  title={note.title}
-                  content={note.content}
-                  color={note.color}
-                  status={note.status}
-                  pinned={note.pinned}
-                  reactions={noteReactions[note.id] || []}
-                  onReactionUpdate={(reactions) => handleReactionUpdate(note.id, reactions)}
-                  onClick={() => handleNoteClick(note)}
-                  onTogglePin={() => togglePin(note.id)}
-                  onArchive={() => handleArchive(note.id)}
-                  onToggleSelect={() => handleToggleSelect(note.id)}
-                  isSelected={selectedNotes.has(note.id)}
-                  showSelectionCheckbox={selectedNotes.size > 0}
-                  fontFamily={getCssFontFamily(currentFont)}
-                  remindAt={remindersByNoteId[note.id]?.remindAt}
-                  remindDone={remindersByNoteId[note.id]?.state !== 'pending'}
-                />
-              </div>
-            ))}
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8"
+            data-note-grid
+          >
+            {/* Pinned notes stay in their own group at the top */}
+            {pinnedNotes.map(renderNote)}
+            {unpinnedNotes.map(renderNote)}
           </div>
         )}
       </main>
@@ -1260,6 +1295,15 @@ export default function Index() {
         Version 2.2.0
       </div>
       </div>
+
+      {/* Where a dragged note will land */}
+      {dropBar && (
+        <div
+          className="note-drop-bar"
+          style={{ top: dropBar.top, left: dropBar.left, height: dropBar.height }}
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 };
