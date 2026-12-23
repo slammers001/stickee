@@ -9,6 +9,7 @@ import {
   IconLogout,
   IconMap,
   IconPaperclip,
+  IconAlertCircle,
   IconSettings,
   IconTrash,
   IconUsers,
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 
-export type SidebarTab = "notes" | "stickeeboard" | "templates" | "stickelist" | "reminders" | "attachments" | "shared" | "archive" | "trash" | "settings";
+export type SidebarTab = "notes" | "stickeeboard" | "templates" | "stickelist" | "reminders" | "attachments" | "shared" | "archive" | "trash" | "settings" | "changelog";
 
 interface AppSidebarProps {
   activeTab: SidebarTab;
@@ -88,11 +89,17 @@ const NAV = [
     description: "Deleted notes",
   },
   {
+    id: "changelog" as const,
+    label: "Changelog",
+    icon: IconAlertCircle,
+    description: "View new changes",
+    divider: true,
+  },
+  {
     id: "settings" as const,
     label: "Settings",
     icon: IconSettings,
     description: "App preferences",
-    divider: true,
   },
 ];
 

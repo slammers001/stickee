@@ -28,6 +28,7 @@ import { applyAppFont, getCssFontFamily } from "@/utils/fonts";
 import { IssueReportButton } from "@/components/IssueReportButton";
 import { IssueReportDialog } from "@/components/IssueReportDialog";
 import { SearchBar } from "@/components/SearchBar";
+import { ChangelogPage } from "@/components/ChangelogPage";
 import { StickyNote } from "@/components/StickyNote";
 import { AddNoteDialog } from "@/components/AddNoteDialog";
 import { MassDeleteDialog } from "@/components/MassDeleteDialog";
@@ -83,6 +84,8 @@ export default function Index() {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  const [changelogEntries, setChangelogEntries] = useState<Array<{version: string, title: string, description: string, type: string}>>([]);
 
   const pinnedNotes = filteredNotes.filter(note => note.pinned);
   const unpinnedNotes = filteredNotes.filter(note => !note.pinned);
@@ -200,8 +203,8 @@ export default function Index() {
       applyAppFont(font);
     };
 
-    // Load and apply the most recently saved fonts
-    const savedFont = localStorage.getItem("stickee-font-family");
+    // Load and apply the most recently saved fonts, falling back to the app default (Onest)
+    const savedFont = localStorage.getItem("stickee-font-family") || "onest";
     const savedTitleFont = localStorage.getItem("stickee-title-font");
     
     if (savedFont) {
@@ -398,6 +401,28 @@ export default function Index() {
       loadAttachments();
     }
   }, [activeTab]);
+
+  // Load changelog entries
+  useEffect(() => {
+    const loadChangelog = async () => {
+      try {
+        const response = await fetch('/changelog.json');
+        const entries = await response.json();
+
+        setChangelogEntries(entries.map((entry: any) => ({
+          version: entry.version,
+          title: entry.title,
+          description: entry.description,
+          type: entry.type || 'feature',
+          date: entry.date
+        })));
+      } catch (error) {
+        console.error('Error fetching changelog:', error);
+      }
+    };
+
+    loadChangelog();
+  }, []);
 
   // Filter notes based on search query
   useEffect(() => {
@@ -1125,6 +1150,12 @@ export default function Index() {
         </main>
       ) : activeTab === "settings" ? (
         <SettingsPanel onFontChange={setCurrentFont} onStartTour={() => tour.start("settings")} />
+) : activeTab === "settings" ? (
+        <SettingsPanel onFontChange={setCurrentFont} />
+      ) : activeTab === "changelog" ? (
+        <ChangelogPage
+          entries={changelogEntries}
+        />
       ) : (
       <main className="container mx-auto px-4 py-8">
         {filteredNotes.length === 0 ? (
