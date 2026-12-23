@@ -163,8 +163,8 @@ export default function Index() {
       applyAppFont(font);
     };
 
-    // Load and apply the most recently saved fonts
-    const savedFont = localStorage.getItem("stickee-font-family");
+    // Load and apply the most recently saved fonts, falling back to the app default (Onest)
+    const savedFont = localStorage.getItem("stickee-font-family") || "onest";
     const savedTitleFont = localStorage.getItem("stickee-title-font");
     
     if (savedFont) {
