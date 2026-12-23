@@ -18,6 +18,7 @@ const mapSupabaseNote = (note: any): Note => {
     status: (note.status as NoteStatus) || 'To-Do',
     lastUpdated: typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp,
     pinned: Boolean(note.pinned),
+    order_num: typeof note.order_num === 'number' ? note.order_num : undefined,
     last_updated: timestamp, // For Supabase compatibility
     created_at: note.created_at || timestamp, // For Supabase compatibility
     user_id: note.user_id, // Include user_id in the returned object
@@ -32,17 +33,34 @@ const mapSupabaseNote = (note: any): Note => {
   };
 };
 
-// Get all notes for the current user (excluding archived notes)
+const isMissingOrderColumn = (error: { code?: string; message?: string } | null): boolean =>
+  Boolean(
+    error &&
+      (error.code === '42703' ||
+        error.code === 'PGRST204' ||
+        error.message?.includes('order_num')),
+  );
+
 export const getNotes = async (): Promise<Note[]> => {
   try {
     const userId = await getUserId();
-    const { data: notes, error } = await supabase
-      .from('notes')
-      .select('*')
-      .eq('user_id', userId) // Only get notes for current user
-      .eq('archived', false) // Exclude archived notes
-      .order('pinned', { ascending: false })
-      .order('updated_at', { ascending: false }); // Newest first
+    const baseQuery = () =>
+      supabase
+        .from('notes')
+        .select('*')
+        .eq('user_id', userId) // Only get notes for current user
+        .eq('archived', false) // Exclude archived notes
+        .order('pinned', { ascending: false });
+
+    let { data: notes, error } = await baseQuery()
+      .order('order_num', { ascending: true, nullsFirst: false })
+      .order('updated_at', { ascending: false });
+
+    if (isMissingOrderColumn(error)) {
+      const fallback = await baseQuery().order('updated_at', { ascending: false });
+      notes = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) throw error;
     return notes ? notes.map(mapSupabaseNote) : [];
@@ -60,7 +78,23 @@ export const createNote = async (noteData: Omit<Note, 'id'>): Promise<Note> => {
   try {
     // Get current user ID from our local service
     const userId = await getUserId();
-    
+
+    let orderNum: number | undefined;
+    const { data: firstNote, error: orderError } = await supabase
+      .from('notes')
+      .select('order_num')
+      .eq('user_id', userId)
+      .eq('pinned', noteData.pinned)
+      .not('order_num', 'is', null)
+      .order('order_num', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!orderError) {
+      const firstOrder = firstNote?.order_num;
+      orderNum = typeof firstOrder === 'number' ? firstOrder - 1 : 0;
+    }
+
     // Prepare the note data to send to Supabase
     const noteDataToSend = {
       title: encryptTitle(noteData.title),
@@ -68,6 +102,7 @@ export const createNote = async (noteData: Omit<Note, 'id'>): Promise<Note> => {
       color: noteData.color,
       status: noteData.status,
       pinned: noteData.pinned,
+      ...(orderNum !== undefined ? { order_num: orderNum } : {}),
       updated_at: new Date().toISOString(),
       user_id: userId, // Always include user_id from our local service
       remind_at: noteData.remind_at ?? null,
@@ -209,28 +244,43 @@ export const updateNotePinStatus = async (id: string, pinned: boolean): Promise<
   return updateNote(id, { pinned });
 };
 
-// Reorder notes by spacing out their updated_at values. getNotes() lists the
-// newest updated_at first, so the first note in the list gets the newest stamp.
 export const reorderNotes = async (notes: Note[]): Promise<void> => {
   try {
     const userId = await getUserId();
+    const pinned = notes.filter((note) => note.pinned);
+    const unpinned = notes.filter((note) => !note.pinned);
+    const positions = [
+      ...pinned.map((note, index) => ({ note, order_num: index + 1 })),
+      ...unpinned.map((note, index) => ({ note, order_num: index + 1 })),
+    ];
 
-    // Keep every stamp in the past so a note edited later still jumps to the
-    // front, and leave enough room for the whole list.
-    const baseTimestamp = Date.now() - (notes.length + 60) * 1000;
+    const results = await Promise.all(
+      positions.map(({ note, order_num }) =>
+        supabase
+          .from('notes')
+          .update({ order_num })
+          .eq('id', note.id)
+          .eq('user_id', userId),
+      ),
+    );
 
-    const updates = notes.map((note, index) => {
-      const newTimestamp = baseTimestamp + (notes.length - index) * 1000;
-      return supabase
-        .from('notes')
-        .update({ updated_at: new Date(newTimestamp).toISOString() })
-        .eq('id', note.id)
-        .eq('user_id', userId);
-    });
-
-    const results = await Promise.all(updates);
     const failed = results.find((result) => result.error);
-    if (failed?.error) throw failed.error;
+    if (failed?.error) {
+      if (!isMissingOrderColumn(failed.error)) throw failed.error;
+
+      const baseTimestamp = Date.now() - (notes.length + 60) * 1000;
+      const fallbackUpdates = notes.map((note, index) => {
+        const newTimestamp = baseTimestamp + (notes.length - index) * 1000;
+        return supabase
+          .from('notes')
+          .update({ updated_at: new Date(newTimestamp).toISOString() })
+          .eq('id', note.id)
+          .eq('user_id', userId);
+      });
+      const fallbackResults = await Promise.all(fallbackUpdates);
+      const fallbackFailed = fallbackResults.find((result) => result.error);
+      if (fallbackFailed?.error) throw fallbackFailed.error;
+    }
   } catch (error) {
     console.error('Error reordering notes:', error);
     throw error;
