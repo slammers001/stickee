@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Pin, Smile, CheckSquare, Archive, Copy, Bell } from "lucide-react";
+import { Pin, Smile, CheckSquare, Archive, Copy, Share, Bell } from "lucide-react";
 import { EmojiPicker } from "./EmojiPicker";
 import { ReactionSummary } from "@/types/emojiReaction";
 import { toggleReaction } from "@/services/emojiReactionService";
+import { shareNote } from "@/services/notesService";
 import { toast } from "sonner";
 import { LinkableText } from "./LinkableText";
 import { analytics, AnalyticsEvents } from "@/utils/analytics";
@@ -133,6 +135,11 @@ export const StickyNote = memo(({
     }
   };
 
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareWithUserId, setShareWithUserId] = useState<string>("");
+  const [sharePermission, setSharePermission] = useState<'view' | 'edit'>('view');
+  const { user } = useAuth();
+
   const handleCopyClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
@@ -146,6 +153,29 @@ export const StickyNote = memo(({
     } catch (error) {
       console.error('Error copying note:', error);
       toast.error('Failed to copy note');
+    }
+  };
+
+  const handleShareClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShareDialogOpen(true);
+    setShareWithUserId("");
+    setSharePermission("view");
+  };
+
+  const handleShare = async () => {
+    if (!shareWithUserId) {
+      toast.error("Please enter a user ID to share with");
+      return;
+    }
+    try {
+      await shareNote(id, shareWithUserId, sharePermission);
+      toast.success("Note shared successfully");
+      setShareDialogOpen(false);
+      setShareWithUserId("");
+    } catch (error: any) {
+      console.error("Error sharing note:", error);
+      toast.error(error.message || "Failed to share note");
     }
   };
 
@@ -264,6 +294,16 @@ export const StickyNote = memo(({
               <Copy size={16} className="text-black/60 hover:text-black" />
             </button>
 
+            {/* Share Button */}
+            <button
+              onClick={handleShareClick}
+              className="p-1 rounded-full hover:bg-accent transition-colors"
+              title="Share note"
+              aria-label="Share note"
+            >
+              <Share size={16} className="text-black/60 hover:text-black" />
+            </button>
+
             {/* Emoji Reaction Button */}
             <button
               onClick={handleEmojiClick}
@@ -315,6 +355,72 @@ export const StickyNote = memo(({
           onClose={() => setShowEmojiPicker(false)}
           position={emojiPickerPosition}
         />
+      )}
+
+      {/* Share Dialog */}
+      {shareDialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full shadow-xl transform scale-100 transition-transform">
+            <h3 className="text-xl font-semibold mb-4">Share Note</h3>
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-1">
+                Share with user ID:
+              </label>
+              <input
+                type="text"
+                value={shareWithUserId}
+                onChange={(e) => setShareWithUserId(e.target.value)}
+                className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-transparent"
+                placeholder={user?.id ? `user-${user.id.substring(0, 8)}...` : "user-uuid..."}
+                aria-label="User ID to share with (enter full UUID)"
+              />
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-1">
+                Permission:
+              </label>
+              <div className="space-y-1">
+                <label
+                  className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="radio"
+                      name="permission"
+                      value="view"
+                      checked={sharePermission === "view"}
+                      onChange={() => setSharePermission("view")}
+                    />
+                    <span>View only</span>
+                  </label>
+                  <label
+                    className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="radio"
+                      name="permission"
+                      value="edit"
+                      checked={sharePermission === "edit"}
+                      onChange={() => setSharePermission("edit")}
+                    />
+                    <span>Edit permission</span>
+                  </label>
+                </div>
+              </div>
+            <div className="flex justify-between gap-2">
+              <button
+                onClick={() => setShareDialogOpen(false)}
+                className="flex-1 py-2 px-4 rounded-md border border-gray-300 hover:bg-gray-100 cancel-btn"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleShare}
+                className="flex-1 py-2 px-4 rounded-md bg-primary text-white hover:bg-primary/90"
+                disabled={!shareWithUserId}
+              >
+                Share
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

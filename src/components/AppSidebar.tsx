@@ -68,7 +68,7 @@ const NAV = [
   },
   {
     id: "shared" as const,
-    label: "Shared",
+    label: "Share",
     icon: IconUsers,
     description: "Notes shared with others",
   },

@@ -52,6 +52,87 @@ export const getNotes = async (): Promise<Note[]> => {
   }
 };
 
+// Get notes shared with the current user
+export const getSharedNotes = async (): Promise<Note[]> => {
+  try {
+    const userId = await getUserId();
+    
+    // Get all note shares where the current user is the recipient
+    const { data: shares, error: sharesError } = await supabase
+      .from('note_shares')
+      .select('note_id')
+      .eq('shared_with_user_id', userId);
+    
+    if (sharesError) throw sharesError;
+    
+    if (!shares || shares.length === 0) return [];
+    
+    const sharedNoteIds = shares.map(share => share.note_id);
+    
+    // Fetch the notes that are shared with the user and not archived
+    const { data: notes, error: notesError } = await supabase
+      .from('notes')
+      .select('*')
+      .in('id', sharedNoteIds)
+      .eq('archived', false);
+    
+    if (notesError) throw notesError;
+    
+    return notes ? notes.map(mapSupabaseNote) : [];
+  } catch (error) {
+    console.error('Error fetching shared notes:', error);
+    return [];
+  }
+};
+
+// Get notes shared BY the current user (with other users)
+export const getMySharedNotes = async (): Promise<NoteShareInfo[]> => {
+  try {
+    const userId = await getUserId();
+    
+    // Get all note shares where the current user is the sharer
+    const { data: shares, error: sharesError } = await supabase
+      .from('note_shares')
+      .select('*, notes!inner(title, content, color, pinned, user_id, archived, created_at)')
+      .eq('shared_by_user_id', userId);
+    
+    if (sharesError) throw sharesError;
+    
+    // Transform into share info with note details
+    const shareInfos: NoteShareInfo[] = shares.map(share => ({
+      noteId: share.note_id,
+      sharedWith: share.shared_with_user_id,
+      permission: share.permission_level,
+      sharedAt: share.created_at,
+      note: {
+        id: share.notes.id,
+        title: share.notes.title,
+        content: share.notes.content,
+        color: share.notes.color,
+        status: share.notes.status || 'To-Do',
+        lastUpdated: share.notes.last_updated || Date.now(),
+        pinned: share.notes.pinned,
+        user_id: share.notes.user_id,
+        archived: share.notes.archived,
+      } as Note,
+    }));
+    
+    return shareInfos;
+  } catch (error) {
+    console.error('Error fetching my shared notes:', error);
+    return [];
+  }
+};
+
+// Interface for share information
+export interface NoteShareInfo {
+  noteId: string;
+  sharedWith: string;
+  permission: 'view' | 'edit';
+  sharedAt: string;
+  note: Note;
+}
+
 // Create a new note
 export const createNote = async (noteData: Omit<Note, 'id'>): Promise<Note> => {
   // Declare cleanNote in the outer scope so it's available in the catch block
@@ -231,6 +312,62 @@ export const reorderNotes = async (notes: Note[]): Promise<void> => {
     await Promise.all(updates);
   } catch (error) {
     console.error('Error reordering notes:', error);
+    throw error;
+  }
+};
+
+// Share a note with another user
+export const shareNote = async (noteId: string, sharedWithUserId: string, permissionLevel: 'view' | 'edit'): Promise<boolean> => {
+  try {
+    const userId = await getUserId();
+    
+    // Verify the note belongs to the current user
+    const { data: note, error: noteError } = await supabase
+      .from('notes')
+      .select('user_id')
+      .eq('id', noteId)
+      .single();
+    
+    if (noteError) throw noteError;
+    if (note.user_id !== userId) {
+      throw new Error('You can only share your own notes');
+    }
+    
+    // Create the share entry
+    const { error: shareError } = await supabase
+      .from('note_shares')
+      .insert({
+        note_id: noteId,
+        shared_with_user_id: sharedWithUserId,
+        shared_by_user_id: userId,
+        permission_level: permissionLevel,
+        expires_at: null, // No expiration by default
+      });
+    
+    if (shareError) throw shareError;
+    return true;
+  } catch (error) {
+    console.error('Error sharing note:', error);
+    throw error;
+  }
+};
+
+// Revoke a note share (remove sharing permission)
+export const revokeShare = async (noteId: string): Promise<boolean> => {
+  try {
+    const userId = await getUserId();
+    
+    // Remove share entries where the current user is the original sharer
+    const { error: revokeError } = await supabase
+      .from('note_shares')
+      .delete()
+      .eq('note_id', noteId)
+      .eq('shared_by_user_id', userId);
+    
+    if (revokeError) throw revokeError;
+    return true;
+  } catch (error) {
+    console.error('Error revoking share:', error);
     throw error;
   }
 };

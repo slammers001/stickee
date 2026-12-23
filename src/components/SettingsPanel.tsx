@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Heart, Download } from "lucide-react";
+import { Heart, Download, Copy } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { getFontSettings, saveFontSettings, updateCurrentFont, updateFavoriteFonts } from "@/services/fontSettingsService";
-import { ensureUserExists } from "@/services/userService";
+import { ensureUserExists, getUserId } from "@/services/userService";
 import { exportUserData, downloadExportFile, importUserData, validateImportFile } from "@/services/exportService";
 import { getProfile, saveProfile, type UserProfile } from "@/services/profileService";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -27,6 +27,7 @@ type FontFamily = "serif" | "sans-serif" | "monospace" |
 
 type FontMode = "basic" | "handwriting";
 
+// Tab types for settings navigation
 type ActiveTab = "profile" | "ui" | "fonts" | "bookmarks" | "terms" | "data";
 
 interface SettingsPanelProps {
@@ -46,6 +47,7 @@ export const SettingsPanel = ({ onFontChange }: SettingsPanelProps) => {
   const [profileName, setProfileName] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileUserId, setProfileUserId] = useState<string>('');
   const [fontMode, setFontMode] = useState<FontMode>(() => 
     (localStorage.getItem("stickee-font-mode") as FontMode) || "basic"
   );
@@ -58,6 +60,15 @@ export const SettingsPanel = ({ onFontChange }: SettingsPanelProps) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>("profile");
   const [importing, setImporting] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+
+  // Fetch user ID on mount
+  useEffect(() => {
+    const fetchUserId = async () => {
+      const id = await getUserId();
+      setProfileUserId(id);
+    };
+    fetchUserId();
+  }, []);
 
   const basicFonts: FontFamily[] = [
     "serif", "sans-serif", "monospace", "onest", "abeezee", "aclonica", "advent-pro", 
@@ -172,13 +183,6 @@ export const SettingsPanel = ({ onFontChange }: SettingsPanelProps) => {
     toast.success('Profile saved!');
   };
 
-  
-
-  const handleDisagreeTerms = () => {
-    localStorage.removeItem("stickee-terms-agreed");
-    toast.error("You have disagreed to the Terms of Service. App functionality is restricted.");
-  };
-
   const applyFontFamily = (font: FontFamily) => {
     applyAppFont(font);
   };
@@ -258,6 +262,19 @@ export const SettingsPanel = ({ onFontChange }: SettingsPanelProps) => {
               <p className="text-xs text-muted-foreground">
                 Your avatar color is set automatically and can't be changed.
               </p>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <div className="flex items-center justify-between">
+                  <span>User ID:</span>
+                  <span className="font-mono break-all" id="profile-user-id">{profileUserId || ''}</span>
+                </div>
+                <button
+                  onClick={() => navigator.clipboard.writeText(profileUserId || '')}
+                  className="p-1 rounded-full hover:bg-accent transition-colors text-xs"
+                  title="Copy User ID"
+                >
+                  <Copy size={12} className="text-black/60 hover:text-black" />
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2">

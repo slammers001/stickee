@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { toast } from "sonner";
 import { getFontSettings, saveFontSettings, updateCurrentFont, updateFavoriteFonts } from "@/services/fontSettingsService";
 import { ensureUserExists } from "@/services/userService";
+import { getUserId } from "@/services/userService";
 import { exportUserData, downloadExportFile, importUserData, validateImportFile } from "@/services/exportService";
 import { TermsOfService } from "@/components/TermsOfService";
 import { applyAppFont, getCssFontFamily, getFontDisplayName as getSharedFontDisplayName } from "@/utils/fonts";
@@ -23,7 +24,7 @@ type FontFamily = "serif" | "sans-serif" | "monospace" |
 
 type FontMode = "basic" | "handwriting";
 
-type ActiveTab = "ui" | "fonts" | "bookmarks" | "terms" | "data";
+type ActiveTab = "ui" | "fonts" | "bookmarks" | "terms" | "data" | "profile";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -45,6 +46,7 @@ export const SettingsDialog = ({ open, onOpenChange, onFontChange }: SettingsDia
   const [activeTab, setActiveTab] = useState<ActiveTab>("ui");
   const [importing, setImporting] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [userId, setUserId] = useState<string>("");
 
   // Organized font arrays for lazy loading
   const basicFonts: FontFamily[] = [
@@ -221,6 +223,15 @@ export const SettingsDialog = ({ open, onOpenChange, onFontChange }: SettingsDia
     syncWithSupabase();
   }, []);
 
+  // Fetch user ID after component mounts
+  useEffect(() => {
+    const fetchUserId = async () => {
+      const id = await getUserId();
+      setUserId(id);
+    };
+    fetchUserId();
+  }, []);
+
   // Handle terms disagreement
   const handleDisagreeTerms = () => {
     localStorage.removeItem("stickee-terms-agreed");
@@ -363,22 +374,39 @@ export const SettingsDialog = ({ open, onOpenChange, onFontChange }: SettingsDia
             >
               Terms
             </Button>
-            <Button
-              variant={activeTab === "data" ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setActiveTab("data")}
-              className="flex-1"
-            >
-              Data
-            </Button>
-          </div>
+          <Button
+            variant={activeTab === "data" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("data")}
+            className="flex-1"
+          >
+            Data
+          </button>
+          <Button
+            variant={activeTab === "profile" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("profile")}
+            className="flex-1"
+          >
+            Profile
+          </button>
+        </div>
 
-          <div className="grid gap-6 py-4 max-h-[500px] overflow-y-auto">
-            {activeTab === "ui" && (
-              <>
-                <div className="space-y-4">
-                  <h3 className="text-sm font-medium">Theme</h3>
-                  <RadioGroup value={theme} onValueChange={setTheme}>
+        <div className="grid gap-6 py-4 max-h-[500px] overflow-y-auto">
+              {userId && (
+    <div className="space-y-2 text-sm text-muted-foreground">
+      <div className="flex items-center justify-between">
+        <span>User ID:</span>
+        <span className="font-mono break-all">{userId}</span>
+      </div>
+    </div>
+  )}
+
+  {activeTab === "ui" && (
+    <>
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium">Theme</h3>
+        <RadioGroup value={theme} onValueChange={setTheme}>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="light" id="light" />
                       <Label htmlFor="light">
@@ -669,6 +697,32 @@ export const SettingsDialog = ({ open, onOpenChange, onFontChange }: SettingsDia
               </div>
             )}
           </div>
+          {activeTab === "profile" && (
+            <div className="space-y-6 p-6 bg-muted rounded-lg">
+              <h3 className="text-xl font-semibold text-foreground">Profile</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span>User ID:</span>
+                  <span className="font-mono break-all">{userId}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Your unique identifier in the Stickee system
+                </p>
+                {userId && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => navigator.clipboard.writeText(userId)}
+                      className="p-1 rounded-full hover:bg-accent transition-colors text-xs"
+                      title="Copy User ID"
+                    >
+                      <Copy size={12} className="text-black/60 hover:text-black" />
+                    </button>
+                    <span className="text-xs text-muted-foreground">Copy</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          }
           <div className="pt-4 border-t">
             <p className="text-xs text-muted-foreground text-center">
               By using this app you agree to{" "}

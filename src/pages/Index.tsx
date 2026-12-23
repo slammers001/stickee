@@ -16,7 +16,9 @@ import {
   updateNote as updateNoteService, 
   deleteNote as deleteNoteService,
   updateNotePinStatus as updateNotePinStatusService,
-  updateNoteStatus as updateNoteStatusService
+  updateNoteStatus as updateNoteStatusService,
+  getSharedNotes as fetchSharedNotes,
+  getMySharedNotes as fetchMySharedNotes
 } from "@/services/notesService";
 import { archiveNote } from "@/services/archiveService";
 import { ensureUserExists, updateUserVersion } from "@/services/userService";
@@ -83,6 +85,11 @@ export default function Index() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const [changelogEntries, setChangelogEntries] = useState<Array<{version: string, title: string, description: string, type: string}>>([]);
+
+  const [sharedNotes, setSharedNotes] = useState<Note[]>([]);
+
+  const [mySharedNotes, setMySharedNotes] = useState<any[]>([]);
+  const [activeView, setActiveView] = useState<"received" | "sent">("received");
 
   const pinnedNotes = filteredNotes.filter(note => note.pinned);
   const unpinnedNotes = filteredNotes.filter(note => !note.pinned);
@@ -326,6 +333,14 @@ export default function Index() {
       const loadedNotes = await fetchNotes();
       setNotes(loadedNotes);
       setFilteredNotes(loadedNotes);
+      
+      // Load shared notes (received from others)
+      const loadedSharedNotes = await fetchSharedNotes();
+      setSharedNotes(loadedSharedNotes);
+      
+      // Load notes shared by current user (with others)
+      const loadedMySharedNotes = await fetchMySharedNotes();
+      setMySharedNotes(loadedMySharedNotes);
       
       // Load reactions after notes are loaded
       await loadReactions(loadedNotes);
@@ -1093,17 +1108,72 @@ export default function Index() {
         />
       ) : activeTab === "shared" ? (
         <main className="container mx-auto px-4 py-8">
-          <div className="flex flex-col items-center justify-center min-h-[80vh] text-center">
-            <IconSettings stroke={1.5} className="h-16 w-16 text-muted-foreground mb-6" />
-            <h2 className="text-2xl font-semibold text-foreground mb-2 font-handwriting">
-              Shared is currently under development
-            </h2>
-            <p className="text-muted-foreground max-w-md">
-              Stay tuned!
-            </p>
+          <div className="flex items-center gap-2 mb-6 border-b border-border pb-4">
+            <button
+              onClick={() => setActiveView("received")}
+              className={activeView === "received" ? "underline text-primary" : "text-muted-foreground hover:text-primary"}
+            >
+              Received
+            </button>
+            <button
+              onClick={() => setActiveView("sent")}
+              className={activeView === "sent" ? "underline text-primary" : "text-muted-foreground hover:text-primary"}
+            >
+              Sent
+            </button>
           </div>
+          {activeView === "received" ? (
+            sharedNotes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center min-h-[80vh] text-center">
+                <IconSettings stroke={1.5} className="h-16 w-16 text-muted-foreground mb-6" />
+                <h2 className="text-2xl font-semibold text-foreground mb-2 font-handwriting">
+                  No shared notes yet
+                </h2>
+                <p className="text-muted-foreground">
+                  Invite collaborators to share notes with you
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {sharedNotes.map((note) => (
+                  <div key={note.id} className="p-4 rounded-lg border border-border bg-card">
+                    <h3 className="font-semibold text-foreground">{note.title || '(No title)'}</h3>
+                    <p className="text-sm text-muted-foreground">{note.content || ''}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>Shared by: {note.user_id}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
+            mySharedNotes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center min-h-[80vh] text-center">
+                <IconSettings stroke={1.5} className="h-16 w-16 text-muted-foreground mb-6" />
+                <h2 className="text-2xl font-semibold text-foreground mb-2 font-handwriting">
+                  No notes shared yet
+                </h2>
+                <p className="text-muted-foreground">
+                  Share a note above to share with others
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {mySharedNotes.map((share) => (
+                  <div key={share.noteId} className="p-4 rounded-lg border border-border bg-card">
+                    <h3 className="font-semibold text-foreground">{share.note.title || '(No title)'}</h3>
+                    <p className="text-sm text-muted-foreground">{share.note.content || ''}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>Shared with: {share.sharedWith}</span>
+                      <span className="text-primary ms-2">• {share.permission} permission</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
         </main>
-) : activeTab === "settings" ? (
+      ) : activeTab === "settings" ? (
         <SettingsPanel onFontChange={setCurrentFont} />
       ) : activeTab === "changelog" ? (
         <ChangelogPage
@@ -1166,7 +1236,7 @@ export default function Index() {
                 remindDone={remindersByNoteId[note.id]?.state !== 'pending'}
               />
             ))}
-            {unpinnedNotes.map((note, index) => (
+            {unpinnedNotes.map((note) => (
               <div
                 key={note.id}
                 className={cn("transition-all duration-200 relative cursor-move")}
