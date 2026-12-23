@@ -6,9 +6,10 @@ import {
   IconLayoutBoard,
   IconLayoutKanban,
   IconListCheck,
+  IconLogout,
+  IconMap,
   IconPaperclip,
   IconAlertCircle,
-  IconLogout,
   IconSettings,
   IconTrash,
   IconUsers,
@@ -26,6 +27,8 @@ interface AppSidebarProps {
   onCollapsedChange: (collapsed: boolean) => void;
   /** Number of reminders that need attention (overdue or due today) */
   reminderCount?: number;
+  /** Replays the guided app tour. */
+  onStartTour?: () => void;
 }
 
 const NAV = [
@@ -106,6 +109,7 @@ export function AppSidebar({
   collapsed,
   onCollapsedChange,
   reminderCount = 0,
+  onStartTour,
 }: AppSidebarProps) {
   const { signOut } = useAuth();
 
@@ -213,6 +217,7 @@ export function AppSidebar({
                     onTabChange(item.id);
                     if (window.innerWidth < 768) onCollapsedChange(true);
                   }}
+                  data-tour={`nav-${item.id}`}
                   className={cn(
                     "w-full flex items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors relative",
                     "font-handwriting text-lg leading-none",
@@ -262,6 +267,19 @@ export function AppSidebar({
               <p className="text-[11px] text-muted-foreground font-handwriting leading-snug">
                 Sticky notes, but make them stick.
               </p>
+              {onStartTour && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onStartTour}
+                  className="w-full justify-start text-muted-foreground hover:text-foreground"
+                  title="Take the tour"
+                >
+                  <IconMap stroke={2} className="h-4 w-4 mr-2" />
+                  Take the tour
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -274,16 +292,30 @@ export function AppSidebar({
               </Button>
             </div>
           ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={signOut}
-              className="w-full text-muted-foreground hover:text-foreground"
-              title="Sign Out"
-            >
-              <IconLogout stroke={2} className="h-4 w-4" />
-            </Button>
+            <div className="space-y-2">
+              {onStartTour && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={onStartTour}
+                  className="w-full text-muted-foreground hover:text-foreground"
+                  title="Take the tour"
+                >
+                  <IconMap stroke={2} className="h-4 w-4" />
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={signOut}
+                className="w-full text-muted-foreground hover:text-foreground"
+                title="Sign Out"
+              >
+                <IconLogout stroke={2} className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
       </aside>

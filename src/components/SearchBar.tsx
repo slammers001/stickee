@@ -20,7 +20,7 @@ export function SearchBar({ onSearch, placeholder = "Search notes...", disabled 
 
   // Desktop only - full search bar
   return (
-    <div className="relative max-w-md hidden md:block">
+    <div className="relative max-w-md hidden md:block" data-tour="search">
       <IconSearch stroke={2} className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
       <Input
         type="text"
