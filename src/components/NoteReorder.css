@@ -1,0 +1,87 @@
+/* Reordering notes on the notes wall */
+
+/* The whole card is a grab target while reordering is available. When it's
+   switched off (searching, selecting) the card goes back to a normal pointer. */
+.note-reorder-card:not(.note-reorder-off) .sticky-note {
+  cursor: grab;
+}
+
+.note-reorder-card:not(.note-reorder-off) .sticky-note:active {
+  cursor: grabbing;
+}
+
+.note-reorder-card.note-reorder-off .sticky-note {
+  cursor: pointer;
+}
+
+/* While dragging, the real card stays in its slot as a faded placeholder so
+   you can still see where it came from. */
+.note-reorder-card.note-dragging .sticky-note {
+  opacity: 0.28;
+  filter: saturate(0.7);
+  transition:
+    opacity 0.15s ease,
+    filter 0.15s ease;
+}
+
+body.note-reordering,
+body.note-reordering * {
+  cursor: grabbing !important;
+}
+
+body.note-reordering {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The card that follows the pointer while dragging. It's a copy of the note
+   pinned to the viewport, so the real card can stay in its slot as a gap. */
+.note-drag-ghost {
+  pointer-events: none;
+  transition: none !important;
+  transform-origin: center;
+  will-change: transform;
+  filter: drop-shadow(0 16px 20px rgb(0 0 0 / 0.22));
+}
+
+.note-drag-ghost * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.note-drag-ghost .sticky-note {
+  box-shadow:
+    0 24px 38px -12px rgb(0 0 0 / 0.38),
+    0 8px 16px -6px rgb(0 0 0 / 0.2) !important;
+}
+
+/* Little marker in the gap showing where the note will land. */
+.note-drop-bar {
+  position: fixed;
+  z-index: 90;
+  width: 6px;
+  border-radius: 999px;
+  background-color: hsl(var(--primary));
+  box-shadow:
+    0 0 0 3px hsl(var(--background)),
+    0 2px 8px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+  animation: note-drop-bar-in 0.15s ease-out;
+}
+
+@keyframes note-drop-bar-in {
+  from {
+    transform: scaleY(0.7);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-drop-bar {
+    animation: none;
+  }
+}
