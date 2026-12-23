@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Heart, Download } from "lucide-react";
+import { IconMap } from "@tabler/icons-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,9 +32,10 @@ type ActiveTab = "profile" | "ui" | "fonts" | "bookmarks" | "terms" | "data";
 
 interface SettingsPanelProps {
   onFontChange?: (font: string) => void;
+  onStartTour?: () => void;
 }
 
-export const SettingsPanel = ({ onFontChange }: SettingsPanelProps) => {
+export const SettingsPanel = ({ onFontChange, onStartTour }: SettingsPanelProps) => {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
   const isGuest = isGuestUser(user);
@@ -296,6 +298,30 @@ export const SettingsPanel = ({ onFontChange }: SettingsPanelProps) => {
             <Button onClick={handleSaveProfile} disabled={profileSaving} className="w-full">
               {profileSaving ? 'Saving...' : 'Save Profile'}
             </Button>
+
+            {onStartTour && (
+              <div className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-card/40 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <span
+                    className="flex h-10 w-10 shrink-0 -rotate-3 items-center justify-center rounded-xl text-[#2b2418] shadow-[inset_0_-2px_0_rgba(0,0,0,0.08),0_2px_5px_rgba(0,0,0,0.12)]"
+                    style={{ backgroundColor: "hsl(var(--note-yellow))" }}
+                  >
+                    <IconMap stroke={2} className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="font-handwriting text-xl font-bold leading-none text-foreground">
+                      Stickee tour
+                    </p>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                      New here, or just want a refresher? Take the guided tour again.
+                    </p>
+                  </div>
+                </div>
+                <Button variant="outline" onClick={onStartTour} className="shrink-0">
+                  Take the tour
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
