@@ -3,6 +3,9 @@ import { supabase, isGuestUser } from '@/lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { analytics } from '@/utils/analytics';
 
+const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
+const POSTHOG_SCRIPT_SRC = 'https://us.i.posthog.com/static/array.js';
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -41,6 +44,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             name: session.user.user_metadata?.name,
           }
         );
+
+        // Load PostHog script if not already loaded
+        if (!window.posthog && POSTHOG_API_KEY) {
+          const script = document.createElement('script');
+          script.src = POSTHOG_SCRIPT_SRC;
+          script.async = true;
+          script.crossOrigin = 'anonymous';
+          script.onload = () => {
+            console.log('PostHog script loaded');
+          };
+          script.onerror = () => {
+            console.error('Failed to load PostHog script');
+          };
+          document.head.appendChild(script);
+        }
+
         // Delay showing conversations to ensure PostHog is fully loaded
         setTimeout(() => analytics.showConversations(), 500);
       }
