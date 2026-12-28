@@ -55,6 +55,20 @@ export const analytics = {
     if (typeof window !== 'undefined' && window.posthog) {
       window.posthog.alias(aliasId, previousId);
     }
+  },
+
+  // Show PostHog conversations widget
+  showConversations: () => {
+    if (typeof window !== 'undefined' && window.posthog?.conversations) {
+      window.posthog.conversations.show();
+    }
+  },
+
+  // Hide PostHog conversations widget
+  hideConversations: () => {
+    if (typeof window !== 'undefined' && window.posthog?.conversations) {
+      window.posthog.conversations.hide();
+    }
   }
 };
 
