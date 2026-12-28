@@ -5,17 +5,14 @@ import "./index.css";
 // Initialize PostHog
 const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
 if (POSTHOG_API_KEY) {
-  // Use reverse proxy in production, CDN in development
-  const isProduction = !import.meta.env.DEV;
-  const scriptSrc = isProduction ? '/ingest/static/array.js' : 'https://us.i.posthog.com/static/array.js';
-  const apiHost = isProduction ? '/ingest' : 'https://us.i.posthog.com';
-
+  // Use direct PostHog CDN - Vercel rewrites don't support POST proxying properly
   const script = document.createElement('script');
-  script.src = scriptSrc;
+  script.src = 'https://us.i.posthog.com/static/array.js';
   script.async = true;
+  script.crossOrigin = 'anonymous';
   script.onload = () => {
     window.posthog?.init(POSTHOG_API_KEY, {
-      api_host: apiHost,
+      api_host: 'https://us.i.posthog.com',
       ui_host: 'https://us.posthog.com',
       persistence: 'cookie',
       cookie_domain: '.simicodes.xyz',
@@ -28,7 +25,7 @@ if (POSTHOG_API_KEY) {
         window.posthog.conversations.hide();
       }
     }, 100);
-    console.log(`PostHog initialized (${isProduction ? 'reverse proxy' : 'CDN'})`);
+    console.log('PostHog initialized');
   };
   script.onerror = () => {
     console.error('Failed to load PostHog script');
