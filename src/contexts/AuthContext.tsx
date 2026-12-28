@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase, isGuestUser } from '@/lib/supabase';
 import type { User } from '@supabase/supabase-js';
+import { analytics } from '@/utils/analytics';
 
 interface AuthContextType {
   user: User | null;
@@ -30,6 +31,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+
+      // Identify user in PostHog when they sign in
+      if (session?.user) {
+        analytics.identify(
+          session.user.id,
+          {
+            email: session.user.email,
+            name: session.user.user_metadata?.name,
+          }
+        );
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -38,6 +50,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
+    analytics.reset();
   };
 
   return (

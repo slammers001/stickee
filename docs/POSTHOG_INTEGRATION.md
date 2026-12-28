@@ -88,14 +88,18 @@ const handleCustomAction = () => {
 
 ### User Identification
 
+User identification is automatically handled in the `AuthProvider` in `src/contexts/AuthContext.tsx`. When a user signs in or their session is restored, PostHog automatically identifies them with their Supabase user ID and metadata.
+
 ```typescript
-// When user logs in or signs up
+// When user logs in or signs up (handled automatically in AuthProvider)
 analytics.identify(user.id, {
   email: user.email,
   name: user.name,
   plan: user.plan
 });
 ```
+
+The user ID used is the Supabase user ID (`session.user.id`), which is a stable UUID. This is the same ID format used on simicodes.xyz, enabling cross-site person linking when users have accounts on both platforms.
 
 ### Page Tracking
 
