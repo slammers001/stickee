@@ -5,7 +5,7 @@ import "./index.css";
 // Initialize PostHog
 const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
 if (POSTHOG_API_KEY) {
-  // Use direct PostHog CDN - Vercel rewrites don't support POST proxying properly
+  // Use US endpoint to match your API key region
   const script = document.createElement('script');
   script.src = 'https://us.i.posthog.com/static/array.js';
   script.async = true;
