@@ -219,7 +219,7 @@ export const AddNoteDialog = ({ open, onOpenChange, onSave }: AddNoteDialogProps
                     aria-label={`Select ${c} color`}
                     aria-pressed={color === c}
                     className={cn(
-                      "note-composer-swatch h-5 w-5 shrink-0 rounded-full border-2 transition-all",
+                      "note-composer-swatch h-6 w-6 shrink-0 rounded-full border-2 transition-all",
                       colorClasses[c],
                       color === c
                         ? "scale-110 border-foreground shadow-sm"
