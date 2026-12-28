@@ -2,38 +2,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
-// Initialize PostHog
-const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
-if (POSTHOG_API_KEY) {
-  // Use US endpoint to match your API key region
-  const script = document.createElement('script');
-  script.src = 'https://us.i.posthog.com/static/array.js';
-  script.async = true;
-  script.crossOrigin = 'anonymous';
-  script.onload = () => {
-    window.posthog?.init(POSTHOG_API_KEY, {
-      api_host: 'https://us.i.posthog.com',
-      ui_host: 'https://us.posthog.com',
-      persistence: 'cookie',
-      cookie_domain: '.simicodes.xyz',
-      cross_subdomain_cookie: true,
-      debug: import.meta.env.DEV
-    });
-    // Hide conversations widget by default, show it after user logs in
-    setTimeout(() => {
-      if (window.posthog?.conversations) {
-        window.posthog.conversations.hide();
-      }
-    }, 100);
-    console.log('PostHog initialized');
-  };
-  script.onerror = () => {
-    console.error('Failed to load PostHog script');
-  };
-  document.head.appendChild(script);
-} else {
-  console.warn('PostHog API key not found in environment variables');
-}
+// PostHog initialization is now handled in AuthContext.tsx
+// to ensure it only loads when user is signed in
+console.log('PostHog initialization deferred to AuthContext');
 
 // Theme initialization script
 const theme = localStorage.getItem('stickee-theme') || 'light';
