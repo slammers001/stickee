@@ -1,28 +1,93 @@
-import { supabase } from "@/lib/supabase";
+import posthog from "posthog-js";
+import type { User } from "@supabase/supabase-js";
+import { isVerifiedUser, supabase } from "@/lib/supabase";
 
 const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
 const IDENTITY_FUNCTION_URL =
   import.meta.env.VITE_NEON_POSTHOG_IDENTITY_FUNCTION_URL || "";
 
 let initialized = false;
-let initializing: Promise<void> | null = null;
+let authRevision = 0;
+let activeUserId: string | null = null;
+let activeIdentityId: string | null = null;
+let activeIdentity: { distinctId: string; hash: string } | null = null;
+let pendingUserId: string | null = null;
+let posthogSessionActive = false;
+let visibilityPoll: number | null = null;
+let visibilityTimeout: number | null = null;
 
-const posthogBootstrap = `!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group identifyGroup resetGroup setGroupPropertyOnce getGroupProperty getGroupProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);`;
+const updateWidgetVisibility = () => {
+  const conversations = posthog.conversations;
+  if (!conversations?.isLoaded()) return false;
 
-const getIdentity = async (): Promise<{ distinctId: string; hash: string } | null> => {
+  if (activeUserId && conversations.isEnabled()) {
+    conversations.enable();
+  } else {
+    conversations.disable();
+  }
+  return true;
+};
+
+const scheduleWidgetVisibilityUpdate = () => {
+  if (
+    !posthog.__loaded ||
+    updateWidgetVisibility() ||
+    typeof window === "undefined" ||
+    visibilityPoll !== null
+  ) {
+    return;
+  }
+
+  visibilityPoll = window.setInterval(() => {
+    if (updateWidgetVisibility()) {
+      window.clearInterval(visibilityPoll!);
+      window.clearTimeout(visibilityTimeout!);
+      visibilityPoll = null;
+      visibilityTimeout = null;
+    }
+  }, 100);
+  visibilityTimeout = window.setTimeout(() => {
+    if (visibilityPoll !== null) window.clearInterval(visibilityPoll);
+    visibilityPoll = null;
+    visibilityTimeout = null;
+  }, 30_000);
+};
+
+export const hidePostHogSupportWidget = () => {
+  authRevision += 1;
+  activeUserId = null;
+  pendingUserId = null;
+  activeIdentity = null;
+  posthog.conversations?.disable();
+
+  if (posthog.__loaded && posthogSessionActive) {
+    posthog.reset();
+    activeIdentityId = null;
+    posthogSessionActive = false;
+  }
+
+  if (typeof window !== "undefined" && window.posthog && window.posthog !== posthog) {
+    window.posthog.conversations?.disable?.();
+    window.posthog.reset?.();
+  }
+
+  scheduleWidgetVisibilityUpdate();
+};
+
+const getIdentity = async (
+  accessToken: string,
+): Promise<{ distinctId: string; hash: string } | null> => {
   if (!IDENTITY_FUNCTION_URL) return null;
-
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) return null;
 
   const response = await fetch(`${IDENTITY_FUNCTION_URL}/identity`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${session.access_token}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) {
     throw new Error(`PostHog identity request failed (${response.status}).`);
   }
+
   const identity = (await response.json()) as {
     distinctId?: unknown;
     hash?: unknown;
@@ -33,41 +98,128 @@ const getIdentity = async (): Promise<{ distinctId: string; hash: string } | nul
   return { distinctId: identity.distinctId, hash: identity.hash };
 };
 
-export const initializePostHog = async () => {
-  if (initialized || !POSTHOG_API_KEY) return;
-  if (initializing) return initializing;
+export const updatePostHogUser = async (user: User | null) => {
+  if (
+    isVerifiedUser(user) &&
+    (activeUserId === user.id || pendingUserId === user.id)
+  ) {
+    scheduleWidgetVisibilityUpdate();
+    return;
+  }
 
-  initializing = (async () => {
-    let identity: { distinctId: string; hash: string } | null;
-    try {
-      identity = await getIdentity();
-    } catch (error) {
-      console.error("Unable to load verified PostHog identity:", error);
-      return;
-    }
-    if (!identity) return;
+  const revision = ++authRevision;
 
-    const script = document.createElement("script");
-    script.textContent = `
-      ${posthogBootstrap}
-      window.posthog?.init(${JSON.stringify(POSTHOG_API_KEY)}, {
-        api_host: 'https://stickee.simicodes.xyz/ingest',
-        ui_host: 'https://us.posthog.com',
-        persistence: 'cookie',
-        cookie_domain: '.simicodes.xyz',
-        cross_subdomain_cookie: true,
-        debug: ${import.meta.env.DEV},
-        identity_distinct_id: ${JSON.stringify(identity.distinctId)},
-        identity_hash: ${JSON.stringify(identity.hash)}
-      });
-    `;
-    document.head.appendChild(script);
-    initialized = true;
-  })();
+  if (!isVerifiedUser(user)) {
+    hidePostHogSupportWidget();
+    return;
+  }
+
+  activeUserId = null;
+  pendingUserId = user.id;
+  activeIdentity = null;
+  posthog.conversations?.disable();
+  if (posthog.__loaded && posthogSessionActive) {
+    posthog.reset();
+    activeIdentityId = null;
+    posthogSessionActive = false;
+  }
 
   try {
-    await initializing;
-  } finally {
-    initializing = null;
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session?.access_token || session.user.id !== user.id) {
+      if (revision === authRevision) pendingUserId = null;
+      return;
+    }
+
+    const { data: { user: confirmedUser }, error: userError } =
+      await supabase.auth.getUser(session.access_token);
+    if (userError) throw userError;
+    if (
+      revision !== authRevision ||
+      confirmedUser.id !== user.id ||
+      !isVerifiedUser(confirmedUser)
+    ) {
+      if (revision === authRevision) pendingUserId = null;
+      return;
+    }
+
+    activeUserId = confirmedUser.id;
+    scheduleWidgetVisibilityUpdate();
+    let identity: { distinctId: string; hash: string } | null = null;
+    try {
+      identity = await getIdentity(session.access_token);
+      if (identity && identity.distinctId !== confirmedUser.id) {
+        throw new Error("PostHog identity function returned a different user.");
+      }
+    } catch (error) {
+      console.error("Unable to load verified PostHog identity:", error);
+    }
+
+    if (revision !== authRevision || activeUserId !== confirmedUser.id) return;
+    pendingUserId = null;
+    activeIdentity = identity;
+
+    if (!POSTHOG_API_KEY) {
+      scheduleWidgetVisibilityUpdate();
+      return;
+    }
+
+    if (posthog.__loaded) {
+      if (identity && activeIdentityId !== identity.distinctId) {
+        posthog.identify(identity.distinctId);
+        activeIdentityId = identity.distinctId;
+      }
+      posthogSessionActive = true;
+      scheduleWidgetVisibilityUpdate();
+      return;
+    }
+
+    if (initialized) return;
+
+    const initConfig = {
+      api_host: "https://us.i.posthog.com",
+      ui_host: "https://us.posthog.com",
+      persistence: "cookie" as const,
+      cookie_domain: ".simicodes.xyz",
+      cross_subdomain_cookie: true,
+      debug: import.meta.env.DEV,
+      ...(identity && {
+        identity_distinct_id: identity.distinctId,
+        identity_hash: identity.hash,
+      }),
+      loaded: () => {
+        if (!activeUserId) {
+          posthog.reset();
+          activeIdentityId = null;
+          posthogSessionActive = false;
+        } else if (activeIdentity) {
+          if (identity?.distinctId !== activeIdentity.distinctId) {
+            posthog.identify(activeIdentity.distinctId);
+          }
+          activeIdentityId = activeIdentity.distinctId;
+          posthogSessionActive = true;
+        }
+        scheduleWidgetVisibilityUpdate();
+      },
+    };
+
+    window.posthog = posthog;
+    posthog.init(POSTHOG_API_KEY, initConfig);
+    initialized = true;
+    posthogSessionActive = true;
+    activeIdentityId = identity?.distinctId ?? null;
+  } catch (error) {
+    console.error("Unable to initialize PostHog:", error);
+    if (revision === authRevision) {
+      pendingUserId = null;
+      activeUserId = null;
+      hidePostHogSupportWidget();
+    }
   }
 };
+
+if (typeof window !== "undefined" && window.posthog && window.posthog !== posthog) {
+  window.posthog.conversations?.disable?.();
+  window.posthog.reset?.();
+}
