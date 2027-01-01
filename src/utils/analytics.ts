@@ -82,5 +82,13 @@ export const AnalyticsEvents = {
   TOUR_STARTED: 'tour_started',
   TOUR_STEP_VIEWED: 'tour_step_viewed',
   TOUR_COMPLETED: 'tour_completed',
-  TOUR_SKIPPED: 'tour_skipped'
+  TOUR_SKIPPED: 'tour_skipped',
+  NOTE_ARCHIVED: 'note_archived',
+  NOTE_RESTORED: 'note_restored',
+  NOTE_STATUS_CHANGED: 'note_status_changed',
+  NOTE_REACTION_TOGGLED: 'note_reaction_toggled',
+  TEMPLATE_USED: 'template_used',
+  ATTACHMENT_UPLOADED: 'attachment_uploaded',
+  DATA_EXPORTED: 'data_exported',
+  DATA_IMPORTED: 'data_imported'
 } as const;

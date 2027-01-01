@@ -1,5 +1,15 @@
 import { defineConfig } from "@neon/config/v1";
 
+// Optional: enables PostHog log export from the functions. Left out when unset.
+const posthogLogsEnv = {
+  ...(process.env.VITE_POSTHOG_API_KEY && {
+    VITE_POSTHOG_API_KEY: { value: process.env.VITE_POSTHOG_API_KEY, required: false as const },
+  }),
+  ...(process.env.VITE_POSTHOG_HOST && {
+    VITE_POSTHOG_HOST: { value: process.env.VITE_POSTHOG_HOST, required: false as const },
+  }),
+};
+
 export default defineConfig({
   // Declare your Neon services here
   auth: false,
@@ -14,6 +24,7 @@ export default defineConfig({
       env: {
         VITE_SUPABASE_URL: { value: process.env.VITE_SUPABASE_URL, required: true },
         VITE_SUPABASE_ANON_KEY: { value: process.env.VITE_SUPABASE_ANON_KEY, required: true },
+        ...posthogLogsEnv,
       },
     },
     identity: {
@@ -26,6 +37,7 @@ export default defineConfig({
           value: process.env.POSTHOG_IDENTITY_VERIFICATION_SECRET,
           required: true,
         },
+        ...posthogLogsEnv,
       },
     },
   },

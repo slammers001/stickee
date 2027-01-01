@@ -4,6 +4,7 @@ import { checklistService } from '@/services/checklistService';
 import { supabase } from '@/lib/supabase';
 import { getCurrentUser } from '@/services/userService';
 import { toast } from 'sonner';
+import { analytics, AnalyticsEvents } from '@/utils/analytics';
 
 type SupabaseError = {
   status?: number;
@@ -90,6 +91,7 @@ export const useChecklist = () => {
 
       const newItem = await checklistService.addItem(user.id, text, date);
       setItems(prev => [...prev, newItem]);
+      analytics.track(AnalyticsEvents.CHECKLIST_ITEM_ADDED, { item_id: newItem.id, has_date: !!date });
       return true;
     } catch (error) {
       console.error('Failed to add item:', error);
@@ -121,6 +123,9 @@ export const useChecklist = () => {
     try {
       setIsLoading(true);
       await checklistService.toggleItem(id, !item.completed);
+      if (!item.completed) {
+        analytics.track(AnalyticsEvents.CHECKLIST_ITEM_COMPLETED, { item_id: id });
+      }
       setItems(prev =>
         prev.map(item =>
           item.id === id ? { ...item, completed: !item.completed } : item
