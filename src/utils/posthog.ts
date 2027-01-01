@@ -47,7 +47,7 @@ const updateWidgetVisibility = () => {
   const conversations = posthog.conversations;
   if (!conversations?.isAvailable()) return false;
 
-  setConversationsWidgetVisibility(Boolean(activeUserId && conversations.isVisible()));
+  setConversationsWidgetVisibility(Boolean(activeUserId));
   return true;
 };
 
@@ -79,7 +79,7 @@ const scheduleWidgetVisibilityUpdate = () => {
 export const hidePostHogSupportWidget = () => {
   authRevision += 1;
   activeUserId = null;
-  pendingUserId = null;
+  pendingUserId = null; 
   setConversationsWidgetVisibility(false);
   setWidgetContainerVisibility(false);
 
