@@ -63,6 +63,7 @@ export const getArchivedNotes = async (): Promise<Note[]> => {
       .select('*')
       .eq('user_id', userId)
       .eq('archived', true)
+      .is('deleted_at', null)
       .order('archived_at', { ascending: false }); // Most recently archived first
 
     if (error) throw error;
@@ -91,19 +92,41 @@ export const getArchivedNotes = async (): Promise<Note[]> => {
   }
 };
 
-// Permanently delete an archived note
+// Move an archived note to trash
 export const deleteArchivedNote = async (id: string): Promise<boolean> => {
   const userId = await getUserId();
   
   try {
     const { error } = await supabase
       .from('notes')
-      .delete()
+      .update({
+        deleted_at: new Date().toISOString(),
+        remind_at: null,
+        remind_repeat: 'none',
+        remind_state: 'pending',
+        remind_fired_at: null,
+        remind_snoozed_until: null,
+        updated_at: new Date().toISOString()
+      })
       .eq('id', id)
       .eq('user_id', userId)
       .eq('archived', true); // Only allow deletion of archived notes
 
-    if (error) throw error;
+    if (error) {
+      // Preserve the permanent-delete fallback for databases without deleted_at.
+      if (error.message?.includes('deleted_at') || error.code === '42703') {
+        console.warn('deleted_at column not found, performing permanent delete');
+        const { error: deleteError } = await supabase
+          .from('notes')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId)
+          .eq('archived', true);
+        if (deleteError) throw deleteError;
+        return true;
+      }
+      throw error;
+    }
     return true;
   } catch (error) {
     console.error('Error deleting archived note:', error);

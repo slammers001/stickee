@@ -88,7 +88,7 @@ export function ArchivedNotesPanel({ onNotesRefresh }: ArchivedNotesPanelProps) 
     
     try {
       await deleteArchivedNote(noteId);
-      toast.success('Archived note deleted permanently!');
+      toast.success('Archived note moved to trash!');
     } catch (error) {
       console.error('Error deleting archived note:', error);
       toast.error('Failed to delete archived note');
@@ -137,7 +137,7 @@ export function ArchivedNotesPanel({ onNotesRefresh }: ArchivedNotesPanelProps) 
       soundEffects.playDeleteSound();
       setArchivedNotes(prev => prev.filter(note => note.id !== id));
       await deleteArchivedNote(id);
-      toast.success('Archived note deleted permanently!');
+      toast.success('Archived note moved to trash!');
       setEditDialogOpen(false);
       setSelectedNote(null);
     } catch (error) {
@@ -165,7 +165,7 @@ export function ArchivedNotesPanel({ onNotesRefresh }: ArchivedNotesPanelProps) 
             No archived notes
           </h2>
           <p className="text-muted-foreground max-w-md">
-            Notes you archive will appear here. You can unarchive them or delete them permanently.
+            Notes you archive will appear here. You can unarchive them or move them to trash.
           </p>
         </div>
       ) : (

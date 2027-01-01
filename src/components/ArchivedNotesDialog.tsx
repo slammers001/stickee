@@ -106,7 +106,7 @@ export function ArchivedNotesDialog({ open, onOpenChange, onNotesRefresh }: Arch
     try {
       // Perform the actual delete operation in background
       await deleteArchivedNote(noteId);
-      toast.success('Archived note deleted permanently!');
+      toast.success('Archived note moved to trash!');
     } catch (error) {
       console.error('Error deleting archived note:', error);
       toast.error('Failed to delete archived note');
@@ -162,7 +162,7 @@ export function ArchivedNotesDialog({ open, onOpenChange, onNotesRefresh }: Arch
       // Perform the actual delete operation in background
       await deleteArchivedNote(id);
       
-      toast.success('Archived note deleted permanently!');
+      toast.success('Archived note moved to trash!');
       setEditDialogOpen(false);
       setSelectedNote(null);
     } catch (error) {
@@ -191,7 +191,7 @@ export function ArchivedNotesDialog({ open, onOpenChange, onNotesRefresh }: Arch
               <Archive className="h-12 w-12 text-muted-foreground mb-4" />
               <h3 className="text-lg font-semibold text-foreground mb-2">No archived notes</h3>
               <p className="text-muted-foreground">
-                Notes you archive will appear here. You can unarchive them or delete them permanently.
+                Notes you archive will appear here. You can unarchive them or move them to trash.
               </p>
             </div>
           ) : (
