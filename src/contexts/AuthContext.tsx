@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase, isGuestUser } from '@/lib/supabase';
+import { initializePostHog } from '@/utils/posthog';
 import type { User } from '@supabase/supabase-js';
 
 interface AuthContextType {
@@ -34,6 +35,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (user) void initializePostHog();
+  }, [user]);
 
   const signOut = async () => {
     await supabase.auth.signOut();

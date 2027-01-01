@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 
 // Get environment variables
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -57,6 +58,9 @@ export const getGuestEmailForName = (name: string) => {
 
 export const isGuestUser = (user: { email?: string | null; user_metadata?: Record<string, any> } | null | undefined) =>
   !!user && (user.user_metadata?.is_guest === true || (user.email ?? '').endsWith(`@${GUEST_EMAIL_DOMAIN}`));
+
+export const isVerifiedUser = (user: User | null | undefined) =>
+  !!user?.email_confirmed_at && !isGuestUser(user);
 
 export const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
   const { data, error } = await supabase.auth.signUp({
