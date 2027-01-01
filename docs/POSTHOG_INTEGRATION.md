@@ -12,11 +12,11 @@ PostHog is loaded from its CDN after a signed-in user is confirmed to have a ver
 - PostHog API key is configured through `VITE_POSTHOG_API_KEY`.
 - The server-side Neon identity function validates the current Supabase access token and computes the HMAC-SHA256 identity hash.
 - For verified accounts, initialization includes `identity_distinct_id` and `identity_hash`; no identity hash is generated or exposed for guest or unverified accounts.
-- Configure `POSTHOG_IDENTITY_SECRET` as a server-side Neon function secret. Never prefix it with `VITE_` or expose it in the frontend.
+- Configure the same `POSTHOG_IDENTITY_VERIFICATION_SECRET` from PostHog's Identity Verification settings as a server-side Neon function secret. Never prefix it with `VITE_` or expose it in the frontend.
 - Set `NEON_BRANCH_ID` and `NEON_FUNCTION_HOST_SUFFIX` for the frontend to call the deployed identity function.
 - API host: `https://stickee.simicodes.xyz/ingest`
 
-The identity function requires `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `POSTHOG_IDENTITY_SECRET` in its server environment. A missing or invalid secret prevents the Neon function from starting.
+The identity function requires `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `POSTHOG_IDENTITY_VERIFICATION_SECRET` in its server environment. The verification secret must match the value configured in PostHog. A missing secret prevents the Neon function from starting.
 
 ### Analytics Utility
 The `src/utils/analytics.ts` file provides a simple interface for tracking events:

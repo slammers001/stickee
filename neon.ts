@@ -22,7 +22,10 @@ export default defineConfig({
       env: {
         VITE_SUPABASE_URL: { value: process.env.VITE_SUPABASE_URL, required: true },
         VITE_SUPABASE_ANON_KEY: { value: process.env.VITE_SUPABASE_ANON_KEY, required: true },
-        POSTHOG_IDENTITY_SECRET: { value: process.env.POSTHOG_IDENTITY_SECRET, required: true },
+        POSTHOG_IDENTITY_VERIFICATION_SECRET: {
+          value: process.env.POSTHOG_IDENTITY_VERIFICATION_SECRET,
+          required: true,
+        },
       },
     },
   },

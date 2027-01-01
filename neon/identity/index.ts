@@ -2,11 +2,11 @@ import { createHmac } from "node:crypto";
 
 const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || "";
-const IDENTITY_SECRET = process.env.POSTHOG_IDENTITY_SECRET || "";
+const IDENTITY_SECRET = process.env.POSTHOG_IDENTITY_VERIFICATION_SECRET || "";
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !IDENTITY_SECRET) {
   throw new Error(
-    "VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and POSTHOG_IDENTITY_SECRET are required by the PostHog identity function",
+    "VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and POSTHOG_IDENTITY_VERIFICATION_SECRET are required by the PostHog identity function",
   );
 }
 
