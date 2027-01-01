@@ -15,6 +15,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { TermsOfService } from "@/components/TermsOfService";
 import { applyAppFont, getCssFontFamily, getFontDisplayName as getSharedFontDisplayName } from "@/utils/fonts";
 import { useAuth } from "@/contexts/AuthContext";
+import { analytics, AnalyticsEvents } from "@/utils/analytics";
 import { GUEST_EMAIL_DISPLAY, isGuestUser } from "@/lib/supabase";
 
 type FontFamily = "serif" | "sans-serif" | "monospace" | 
@@ -213,8 +214,12 @@ export const SettingsPanel = ({ onFontChange, onStartTour }: SettingsPanelProps)
     if (!file) return;
     setImporting(true);
     try {
-      await validateImportFile(file);
+      const importData = await validateImportFile(file);
       await importUserData(file);
+      analytics.track(AnalyticsEvents.DATA_IMPORTED, {
+        notes_in_file: importData.notes.length,
+        checklist_items_in_file: importData.checklistItems.length,
+      });
       toast.success("Data imported successfully! Refresh the page to see your imported notes.");
     } catch (error) {
       console.error('Import failed:', error);
@@ -413,7 +418,7 @@ export const SettingsPanel = ({ onFontChange, onStartTour }: SettingsPanelProps)
               <div>
                 <h4 className="font-medium mb-2">Export All Data</h4>
                 <p className="text-sm text-muted-foreground mb-4">Download all your notes, checklist items, and reactions as a JSON file.</p>
-                <Button onClick={async () => { try { const data = await exportUserData(); downloadExportFile(data); toast.success("Data exported successfully!"); } catch (error) { toast.error("Failed to export data."); } }} className="w-full">
+                <Button onClick={async () => { try { const data = await exportUserData(); downloadExportFile(data); analytics.track(AnalyticsEvents.DATA_EXPORTED, { note_count: data.notes.length, checklist_item_count: data.checklistItems.length }); toast.success("Data exported successfully!"); } catch (error) { toast.error("Failed to export data."); } }} className="w-full">
                   <Download className="h-4 w-4 mr-2" />Export Data to JSON
                 </Button>
               </div>

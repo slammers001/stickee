@@ -5,6 +5,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { logPostHog } from "../posthogLogs";
 
 const BUCKET = "attachments";
 const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
@@ -111,8 +112,10 @@ export default {
 
       try {
         const signed = await getSignedUrl(s3, command, { expiresIn });
+        logPostHog("info", "attachment url signed", { operation: op });
         return json({ url: signed });
       } catch (error) {
+        logPostHog("error", "attachment signing failed", { operation: op });
         return json(
           { error: error instanceof Error ? error.message : "signing failed" },
           500,
@@ -127,8 +130,10 @@ export default {
       }
       try {
         await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
+        logPostHog("info", "attachment deleted");
         return json({ ok: true });
       } catch (error) {
+        logPostHog("error", "attachment delete failed");
         return json(
           { error: error instanceof Error ? error.message : "delete failed" },
           500,

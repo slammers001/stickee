@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { logPostHog } from "../posthogLogs";
 
 const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || "";
@@ -44,9 +45,13 @@ export default {
         headers: { Authorization: authorization, apikey: SUPABASE_ANON_KEY },
       });
     } catch {
+      logPostHog("error", "identity user lookup failed");
       return json({ error: "unable to verify user" }, 502);
     }
-    if (!response.ok) return json({ error: "unauthorized" }, 401);
+    if (!response.ok) {
+      logPostHog("warn", "identity request rejected", { status: response.status });
+      return json({ error: "unauthorized" }, 401);
+    }
 
     const user = (await response.json()) as {
       id?: string;
@@ -64,6 +69,7 @@ export default {
     const hash = createHmac("sha256", IDENTITY_SECRET)
       .update(user.id)
       .digest("hex");
+    logPostHog("info", "identity hash issued");
     return json({ distinctId: user.id, hash });
   },
 };

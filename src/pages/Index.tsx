@@ -518,6 +518,10 @@ export default function Index() {
         try {
           const uploaded = await uploadAttachments(newNote.id, files);
           setAttachments((previous) => [...uploaded, ...previous]);
+          analytics.track(AnalyticsEvents.ATTACHMENT_UPLOADED, {
+            note_id: newNote.id,
+            file_count: uploaded.length,
+          });
         } catch (attachmentError) {
           console.error('Error attaching files:', attachmentError);
           toast.error(attachmentError instanceof Error ? attachmentError.message : 'Note saved, but files could not be attached');
@@ -548,6 +552,7 @@ export default function Index() {
         has_title: !!title,
         content_length: content.length
       });
+      return true;
     } catch (error) {
       console.error('Error in addNote:', {
         error,
@@ -556,6 +561,7 @@ export default function Index() {
         color,
         timestamp: new Date().toISOString()
       });
+      return false;
     }
   };
 
@@ -587,6 +593,13 @@ export default function Index() {
           )
         );
         setDetailDialogOpen(false);
+        analytics.track(AnalyticsEvents.NOTE_UPDATED, {
+          note_id: id,
+          status,
+          color,
+          has_title: !!title,
+          content_length: content.length,
+        });
         // Note updated silently - no notification
       }
 
@@ -594,6 +607,10 @@ export default function Index() {
         try {
           const uploaded = await uploadAttachments(id, files);
           setAttachments((previous) => [...uploaded, ...previous]);
+          analytics.track(AnalyticsEvents.ATTACHMENT_UPLOADED, {
+            note_id: id,
+            file_count: uploaded.length,
+          });
         } catch (attachmentError) {
           console.error('Error attaching files:', attachmentError);
           toast.error(attachmentError instanceof Error ? attachmentError.message : 'Note saved, but files could not be attached');
@@ -622,6 +639,10 @@ export default function Index() {
             note.id === id ? { ...updatedNote } : note
           )
         );
+        analytics.track(
+          note.pinned ? AnalyticsEvents.NOTE_UNPINNED : AnalyticsEvents.NOTE_PINNED,
+          { note_id: id }
+        );
       }
     } catch (error) {
       console.error('Error toggling pin:', error);
@@ -631,6 +652,11 @@ export default function Index() {
   const deleteNote = async (id: string) => {
     try {
       await deleteNoteService(id);
+      analytics.track(AnalyticsEvents.NOTE_DELETED, {
+        note_id: id,
+        delete_method: 'single',
+        note_count: 1,
+      });
       setNotes(prevNotes => prevNotes.filter(note => note.id !== id));
       setFilteredNotes(prevNotes => prevNotes.filter(note => note.id !== id));
       setDetailDialogOpen(false);
@@ -662,6 +688,11 @@ export default function Index() {
         // Load reactions for the new note immediately
         await loadReactions([newNote]);
         
+        analytics.track(AnalyticsEvents.STICKY_NOTE_CREATED, {
+          note_id: newNote.id,
+          color: newNote.color,
+          content_length: content.trim().length,
+        });
         // Sticky note added silently - no notification
       } catch (error) {
         console.error('Error creating sticky note:', error);
@@ -693,6 +724,10 @@ export default function Index() {
     try {
       const notesToDelete = Array.from(selectedNotes);
       await Promise.all(notesToDelete.map(noteId => deleteNoteService(noteId)));
+      analytics.track(AnalyticsEvents.NOTE_DELETED, {
+        delete_method: 'mass',
+        note_count: notesToDelete.length,
+      });
       
       setNotes(prevNotes => prevNotes.filter(note => !selectedNotes.has(note.id)));
       setFilteredNotes(prevNotes => prevNotes.filter(note => !selectedNotes.has(note.id)));
@@ -718,6 +753,7 @@ export default function Index() {
       
       // Perform the actual archive operation
       await archiveNote(noteId);
+      analytics.track(AnalyticsEvents.NOTE_ARCHIVED, { note_id: noteId });
       
       // Note archived silently - no notification
     } catch (error) {
@@ -728,10 +764,18 @@ export default function Index() {
   };
 
   const handleStatusChange = async (noteId: string, newStatus: StickyNoteStatus) => {
+    const previousStatus = notes.find(n => n.id === noteId)?.status;
     setNotes(prev => prev.map(n => n.id === noteId ? { ...n, status: newStatus } : n));
     setFilteredNotes(prev => prev.map(n => n.id === noteId ? { ...n, status: newStatus } : n));
     try {
       await updateNoteStatusService(noteId, newStatus);
+      if (previousStatus !== newStatus) {
+        analytics.track(AnalyticsEvents.NOTE_STATUS_CHANGED, {
+          note_id: noteId,
+          from_status: previousStatus,
+          to_status: newStatus,
+        });
+      }
     } catch (error) {
       console.error('Error updating note status:', error);
       loadNotes();
@@ -905,7 +949,13 @@ export default function Index() {
 
     // Return immediately, then add the template as a pre-filled board note.
     setActiveTab("stickeeboard");
-    await addNote(template.title, template.content, template.status, template.color);
+    const created = await addNote(template.title, template.content, template.status, template.color);
+    if (created) {
+      analytics.track(AnalyticsEvents.TEMPLATE_USED, {
+        template_id: template.id,
+        status: template.status,
+      });
+    }
     toast.success(`Added "${template.title}" template to your board`);
   };
 

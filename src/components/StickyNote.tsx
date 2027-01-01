@@ -116,6 +116,7 @@ export const StickyNote = memo(({
     try {
       const updatedReactions = await toggleReaction(id, emoji);
       onReactionUpdate?.(updatedReactions);
+      analytics.track(AnalyticsEvents.NOTE_REACTION_TOGGLED, { note_id: id, emoji, source: 'picker' });
     } catch (error) {
       console.error('Error toggling reaction:', error);
       toast.error('Failed to add reaction');
@@ -127,6 +128,7 @@ export const StickyNote = memo(({
     try {
       const updatedReactions = await toggleReaction(id, emoji);
       onReactionUpdate?.(updatedReactions);
+      analytics.track(AnalyticsEvents.NOTE_REACTION_TOGGLED, { note_id: id, emoji, source: 'reaction_badge' });
     } catch (error) {
       console.error('Error toggling reaction:', error);
       toast.error('Failed to toggle reaction');

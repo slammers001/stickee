@@ -8,6 +8,7 @@ import { StickyNote } from "@/components/StickyNote";
 import { NoteDetailDialog } from "@/components/NoteDetailDialog";
 import { updateNote } from "@/services/notesService";
 import { soundEffects } from "@/utils/soundEffects";
+import { analytics, AnalyticsEvents } from "@/utils/analytics";
 import type { Note } from "@/types/note";
 import type { ReactionSummary } from "@/types/emojiReaction";
 
@@ -64,6 +65,7 @@ export function ArchivedNotesPanel({ onNotesRefresh }: ArchivedNotesPanelProps) 
     
     try {
       await unarchiveNote(noteId);
+      analytics.track(AnalyticsEvents.NOTE_RESTORED, { note_id: noteId, source: 'archive' });
       toast.success('Note unarchived successfully!');
       
       if (onNotesRefresh) {

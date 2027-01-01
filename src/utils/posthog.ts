@@ -3,14 +3,14 @@ import type { User } from "@supabase/supabase-js";
 import { isVerifiedUser, supabase } from "@/lib/supabase";
 
 const POSTHOG_API_KEY = import.meta.env.VITE_POSTHOG_API_KEY;
+const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST;
 const IDENTITY_FUNCTION_URL =
   import.meta.env.VITE_NEON_POSTHOG_IDENTITY_FUNCTION_URL || "";
 
 let initialized = false;
 let authRevision = 0;
 let activeUserId: string | null = null;
-let activeIdentityId: string | null = null;
-let activeIdentity: { distinctId: string; hash: string } | null = null;
+let activeUser: User | null = null;
 let pendingUserId: string | null = null;
 let posthogSessionActive = false;
 let conversationsControlFailed = false;
@@ -80,13 +80,11 @@ export const hidePostHogSupportWidget = () => {
   authRevision += 1;
   activeUserId = null;
   pendingUserId = null;
-  activeIdentity = null;
   setConversationsWidgetVisibility(false);
   setWidgetContainerVisibility(false);
 
   if (posthog.__loaded && posthogSessionActive) {
     posthog.reset();
-    activeIdentityId = null;
     posthogSessionActive = false;
   }
 
@@ -126,6 +124,24 @@ const getIdentity = async (
   return { distinctId: identity.distinctId, hash: identity.hash };
 };
 
+// Links events and errors to the Supabase user id; email and name are person properties.
+const identifyUser = (user: User) => {
+  // A persisted cookie can still hold another account (e.g. its session expired).
+  if (
+    posthog.get_property("$user_state") === "identified" &&
+    posthog.get_distinct_id() !== user.id
+  ) {
+    posthog.reset();
+  }
+
+  const name = user.user_metadata?.name || user.user_metadata?.full_name;
+  posthog.identify(user.id, {
+    ...(user.email && { email: user.email }),
+    ...(name && { name }),
+  });
+  posthogSessionActive = true;
+};
+
 export const updatePostHogUser = async (user: User | null) => {
   if (
     isVerifiedUser(user) &&
@@ -144,11 +160,9 @@ export const updatePostHogUser = async (user: User | null) => {
 
   activeUserId = null;
   pendingUserId = user.id;
-  activeIdentity = null;
   setConversationsWidgetVisibility(false);
   if (posthog.__loaded && posthogSessionActive) {
     posthog.reset();
-    activeIdentityId = null;
     posthogSessionActive = false;
   }
 
@@ -173,6 +187,7 @@ export const updatePostHogUser = async (user: User | null) => {
     }
 
     activeUserId = confirmedUser.id;
+    activeUser = confirmedUser;
     scheduleWidgetVisibilityUpdate();
     let identity: { distinctId: string; hash: string } | null = null;
     try {
@@ -182,23 +197,25 @@ export const updatePostHogUser = async (user: User | null) => {
       }
     } catch (error) {
       console.error("Unable to load verified PostHog identity:", error);
+      identity = null;
     }
 
     if (revision !== authRevision || activeUserId !== confirmedUser.id) return;
     pendingUserId = null;
-    activeIdentity = identity;
 
     if (!POSTHOG_API_KEY) {
+      if (import.meta.env.DEV) {
+        // Caught below, so it is reported loudly without breaking the app.
+        throw new Error(
+          "VITE_POSTHOG_API_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_POSTHOG_API_KEY is configured",
+        );
+      }
       scheduleWidgetVisibilityUpdate();
       return;
     }
 
     if (posthog.__loaded) {
-      if (identity && activeIdentityId !== identity.distinctId) {
-        posthog.identify(identity.distinctId);
-        activeIdentityId = identity.distinctId;
-      }
-      posthogSessionActive = true;
+      identifyUser(confirmedUser);
       scheduleWidgetVisibilityUpdate();
       return;
     }
@@ -206,11 +223,13 @@ export const updatePostHogUser = async (user: User | null) => {
     if (initialized) return;
 
     const initConfig = {
-      api_host: "https://us.i.posthog.com",
+      ...(POSTHOG_HOST && { api_host: POSTHOG_HOST }),
       ui_host: "https://us.posthog.com",
       persistence: "cookie" as const,
       cookie_domain: ".simicodes.xyz",
       cross_subdomain_cookie: true,
+      // Sends uncaught errors and unhandled promise rejections to Error Tracking.
+      capture_exceptions: true,
       debug: import.meta.env.DEV,
       ...(identity && {
         identity_distinct_id: identity.distinctId,
@@ -219,14 +238,9 @@ export const updatePostHogUser = async (user: User | null) => {
       loaded: () => {
         if (!activeUserId) {
           posthog.reset();
-          activeIdentityId = null;
           posthogSessionActive = false;
-        } else if (activeIdentity) {
-          if (identity?.distinctId !== activeIdentity.distinctId) {
-            posthog.identify(activeIdentity.distinctId);
-          }
-          activeIdentityId = activeIdentity.distinctId;
-          posthogSessionActive = true;
+        } else if (activeUser) {
+          identifyUser(activeUser);
         }
         scheduleWidgetVisibilityUpdate();
       },
@@ -236,7 +250,6 @@ export const updatePostHogUser = async (user: User | null) => {
     posthog.init(POSTHOG_API_KEY, initConfig);
     initialized = true;
     posthogSessionActive = true;
-    activeIdentityId = identity?.distinctId ?? null;
   } catch (error) {
     console.error("Unable to initialize PostHog:", error);
     if (revision === authRevision) {
