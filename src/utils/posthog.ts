@@ -248,6 +248,26 @@ export const updatePostHogUser = async (user: User | null) => {
       },
     };
 
+    const clearBadPostHogConversationState = () => {
+      if (typeof window === "undefined") return;
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (!key.startsWith("ph_")) continue;
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          const ticketId = parsed?.conversations_ticket_id ?? parsed?.ticket_id;
+          if (typeof ticketId === "string" && ticketId.includes("-0000-")) {
+            console.warn("Clearing bad PostHog conversation state:", ticketId);
+            localStorage.removeItem(key);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    clearBadPostHogConversationState();
     window.posthog = posthog;
     posthog.init(POSTHOG_API_KEY, initConfig);
     initialized = true;
