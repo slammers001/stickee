@@ -13,18 +13,41 @@ let activeIdentityId: string | null = null;
 let activeIdentity: { distinctId: string; hash: string } | null = null;
 let pendingUserId: string | null = null;
 let posthogSessionActive = false;
+let conversationsControlFailed = false;
 let visibilityPoll: number | null = null;
 let visibilityTimeout: number | null = null;
+
+const setWidgetContainerVisibility = (visible: boolean) => {
+  if (typeof document === "undefined") return;
+  const container = document.getElementById("ph-conversations-widget-container");
+  if (container) container.style.display = visible ? "" : "none";
+};
+
+const setConversationsWidgetVisibility = (visible: boolean) => {
+  const conversations = posthog.conversations;
+  if (!conversations || conversationsControlFailed) {
+    setWidgetContainerVisibility(visible);
+    return;
+  }
+
+  try {
+    if (visible) {
+      conversations.enable();
+    } else {
+      conversations.disable();
+    }
+  } catch (error) {
+    conversationsControlFailed = true;
+    console.error("PostHog Conversations visibility control failed; using DOM fallback:", error);
+    setWidgetContainerVisibility(visible);
+  }
+};
 
 const updateWidgetVisibility = () => {
   const conversations = posthog.conversations;
   if (!conversations?.isLoaded()) return false;
 
-  if (activeUserId && conversations.isEnabled()) {
-    conversations.enable();
-  } else {
-    conversations.disable();
-  }
+  setConversationsWidgetVisibility(Boolean(activeUserId && conversations.isEnabled()));
   return true;
 };
 
@@ -58,7 +81,8 @@ export const hidePostHogSupportWidget = () => {
   activeUserId = null;
   pendingUserId = null;
   activeIdentity = null;
-  posthog.conversations?.disable();
+  setConversationsWidgetVisibility(false);
+  setWidgetContainerVisibility(false);
 
   if (posthog.__loaded && posthogSessionActive) {
     posthog.reset();
@@ -67,8 +91,12 @@ export const hidePostHogSupportWidget = () => {
   }
 
   if (typeof window !== "undefined" && window.posthog && window.posthog !== posthog) {
-    window.posthog.conversations?.disable?.();
-    window.posthog.reset?.();
+    setWidgetContainerVisibility(false);
+    try {
+      window.posthog.reset?.();
+    } catch (error) {
+      console.error("Unable to reset the previous PostHog instance:", error);
+    }
   }
 
   scheduleWidgetVisibilityUpdate();
@@ -117,7 +145,7 @@ export const updatePostHogUser = async (user: User | null) => {
   activeUserId = null;
   pendingUserId = user.id;
   activeIdentity = null;
-  posthog.conversations?.disable();
+  setConversationsWidgetVisibility(false);
   if (posthog.__loaded && posthogSessionActive) {
     posthog.reset();
     activeIdentityId = null;
