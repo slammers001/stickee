@@ -16,6 +16,18 @@ export default defineConfig({
         VITE_SUPABASE_ANON_KEY: { value: process.env.VITE_SUPABASE_ANON_KEY, required: true },
       },
     },
+    identity: {
+      name: "PostHog identity hasher",
+      source: "neon/identity/index.ts",
+      env: {
+        VITE_SUPABASE_URL: { value: process.env.VITE_SUPABASE_URL, required: true },
+        VITE_SUPABASE_ANON_KEY: { value: process.env.VITE_SUPABASE_ANON_KEY, required: true },
+        POSTHOG_IDENTITY_VERIFICATION_SECRET: {
+          value: process.env.POSTHOG_IDENTITY_VERIFICATION_SECRET,
+          required: true,
+        },
+      },
+    },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

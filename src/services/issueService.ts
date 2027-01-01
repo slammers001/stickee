@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { isVerifiedUser, supabase } from '@/lib/supabase';
 import { getUserId } from './userService';
 
 export type IssueType = 'bug' | 'feature' | 'enhancement' | 'question' | 'other';
@@ -81,13 +81,13 @@ export const createIssue = async (issueData: {
   type: IssueType;
 }): Promise<Issue> => {
   try {
-    const userId = await getUserId();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
     
-    console.log('Creating issue for user:', userId);
-    
-    if (!userId || typeof userId !== 'string') {
-      throw new Error(`Invalid or missing user id. Got: ${userId} (type: ${typeof userId})`);
+    if (!user || !isVerifiedUser(user)) {
+      throw new Error('Verify your email address before creating a ticket.');
     }
+    const userId = user.id;
 
     // Ensure user exists in public.users
     const { error: userCheckError } = await supabase

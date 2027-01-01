@@ -56,6 +56,11 @@ export default defineConfig(({ mode }) => {
           ? `https://${env.NEON_BRANCH_ID}-attach${env.NEON_FUNCTION_HOST_SUFFIX}`
           : ''
       ),
+      'import.meta.env.VITE_NEON_POSTHOG_IDENTITY_FUNCTION_URL': JSON.stringify(
+        env.NEON_BRANCH_ID && env.NEON_FUNCTION_HOST_SUFFIX
+          ? `https://${env.NEON_BRANCH_ID}-identity${env.NEON_FUNCTION_HOST_SUFFIX}`
+          : ''
+      ),
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     },
     plugins: [
