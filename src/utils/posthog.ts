@@ -32,9 +32,9 @@ const setConversationsWidgetVisibility = (visible: boolean) => {
 
   try {
     if (visible) {
-      conversations.enable();
+      conversations.show();
     } else {
-      conversations.disable();
+      conversations.hide();
     }
   } catch (error) {
     conversationsControlFailed = true;
@@ -45,9 +45,9 @@ const setConversationsWidgetVisibility = (visible: boolean) => {
 
 const updateWidgetVisibility = () => {
   const conversations = posthog.conversations;
-  if (!conversations?.isLoaded()) return false;
+  if (!conversations?.isAvailable()) return false;
 
-  setConversationsWidgetVisibility(Boolean(activeUserId && conversations.isEnabled()));
+  setConversationsWidgetVisibility(Boolean(activeUserId && conversations.isVisible()));
   return true;
 };
 
@@ -145,6 +145,7 @@ const identifyUser = (user: User) => {
 export const updatePostHogUser = async (user: User | null) => {
   if (
     isVerifiedUser(user) &&
+    user &&
     (activeUserId === user.id || pendingUserId === user.id)
   ) {
     scheduleWidgetVisibilityUpdate();
@@ -159,7 +160,7 @@ export const updatePostHogUser = async (user: User | null) => {
   }
 
   activeUserId = null;
-  pendingUserId = user.id;
+  pendingUserId = user?.id ?? null;
   setConversationsWidgetVisibility(false);
   if (posthog.__loaded && posthogSessionActive) {
     posthog.reset();
@@ -169,7 +170,7 @@ export const updatePostHogUser = async (user: User | null) => {
   try {
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
-    if (!session?.access_token || session.user.id !== user.id) {
+    if (!session?.access_token || !user || session.user.id !== user.id) {
       if (revision === authRevision) pendingUserId = null;
       return;
     }
@@ -179,6 +180,7 @@ export const updatePostHogUser = async (user: User | null) => {
     if (userError) throw userError;
     if (
       revision !== authRevision ||
+      !confirmedUser ||
       confirmedUser.id !== user.id ||
       !isVerifiedUser(confirmedUser)
     ) {
@@ -215,7 +217,7 @@ export const updatePostHogUser = async (user: User | null) => {
     }
 
     if (posthog.__loaded) {
-      identifyUser(confirmedUser);
+      if (confirmedUser) identifyUser(confirmedUser);
       scheduleWidgetVisibilityUpdate();
       return;
     }
@@ -261,6 +263,6 @@ export const updatePostHogUser = async (user: User | null) => {
 };
 
 if (typeof window !== "undefined" && window.posthog && window.posthog !== posthog) {
-  window.posthog.conversations?.disable?.();
+  window.posthog.conversations?.hide?.();
   window.posthog.reset?.();
 }
